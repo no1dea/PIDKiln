@@ -28,7 +28,7 @@ void POST_Handle_Delete(AsyncWebServerRequest *request) {
       Generate_INDEX();
     }
   }
-  request->redirect("/programs");
+  request->redirect("/programs/");
 }
 
 // Handle delete - first run, get - are you sure question
@@ -42,7 +42,7 @@ void GET_Handle_Delete(AsyncWebServerRequest *request) {
 
   if (!request->hasParam("prog_name") || !LittleFS.exists("/delete.html")) {
     DBG dbgLog(LOG_ERR, "[HTTP]  Failed to find GET prog_name or delete.html");
-    request->redirect("/programs");
+    request->redirect("/programs/");
     return;
   }
 
@@ -64,7 +64,7 @@ char prname[MAX_FILENAME];
 
   if(!request->hasParam("prog_name")){  // if no program to load - skip
     DBG dbgLog(LOG_ERR,"[HTTP] Failed to load program - no program name");
-    request->redirect("/programs");
+    request->redirect("/programs/");
     return;
   }
 
@@ -77,7 +77,7 @@ char prname[MAX_FILENAME];
     return;
   }else{
     DBG dbgLog(LOG_ERR,"[HTTP] Failed to load program - Load_program() failed");
-    request->redirect("/programs");
+    request->redirect("/programs/");
     return;
   }
 }

@@ -537,6 +537,64 @@ String About_parser(const String& var) {
 }
 
 
+/* Upload outcome is reported from the POST completion handler — not from the
+ * chunk callback. Calling request->send() there races the completion handler's
+ * empty 200 and leaves the browser on a blank /upload page. */
+enum {
+  UPLOAD_OK = 0,
+  UPLOAD_TOO_LARGE,
+  UPLOAD_NAME_LONG,
+  UPLOAD_NAME_BAD,
+  UPLOAD_BAD_CHARS,
+  UPLOAD_INVALID_PROG
+};
+
+static uint8_t g_upload_outcome = UPLOAD_OK;
+static uint8_t g_upload_prog_err = 0;
+
+static void handleUploadDone(AsyncWebServerRequest *request) {
+  if (!_webAuth(request))
+    return;
+
+  switch (g_upload_outcome) {
+  case UPLOAD_OK:
+    request->redirect("/programs/");
+    return;
+  case UPLOAD_TOO_LARGE:
+    request->send(406, "text/html", http_fmt(
+      "<html><body><h1>File is too large!</h1> Current limit is %d<br><br>"
+      "<a href=/programs/>Return to programs</a></body></html>",
+      MAX_Prog_File_Size));
+    return;
+  case UPLOAD_NAME_LONG:
+    request->send(406, "text/html", http_fmt(
+      "<html><body><h1>Filename is too long!</h1> Limit is %d for path "
+      "(%d for program name).<br><br><a href=/programs/>Return to programs</a></body></html>",
+      MAX_FILENAME, MAX_PROGNAME));
+    return;
+  case UPLOAD_NAME_BAD:
+    request->send(406, "text/html",
+      "<html><body><h1>Filename is bad!</h1> Use letters, numbers and . _ "
+      "signs.<br><br><a href=/programs/>Return to programs</a></body></html>");
+    return;
+  case UPLOAD_BAD_CHARS:
+    request->send(406, "text/html",
+      "<html><body><h1>File contains not allowed character(s)!</h1> "
+      "Use letters, numbers and basic ASCII symbols.<br><br>"
+      "<a href=/programs/>Return to programs</a></body></html>");
+    return;
+  case UPLOAD_INVALID_PROG:
+    request->send(406, "text/html", http_fmt(
+      "<html><body><h1>Program structure is incorrect!</h1> Error code %u."
+      "<br><br><a href=/programs/>Return to programs</a></body></html>",
+      g_upload_prog_err));
+    return;
+  default:
+    request->redirect("/programs/");
+    return;
+  }
+}
+
 // Manages new program upload
 // Abort if file too big or contains not allowed characters
 void handleUpload(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final){
@@ -544,26 +602,28 @@ static File newFile;
 static boolean abort=false;
 static char upload_path[MAX_FILENAME + 1];
 
-  // Abort file upload if file is too large or there are some not allowed characters in program
+  // Skip remaining chunks after a failed validation
   if(abort){
-    abort=false;
-    if(newFile) delete_file(newFile);
-    request->client()->abort();
+    if(final){
+      abort=false;
+      if(newFile) delete_file(newFile);
+    }
     return;
   }
-
 
   // Checking how much has been uploaded - if more then MAX_Prog_File_Size - abort
   if(len+index>MAX_Prog_File_Size){
      DBG dbgLog(LOG_DEBUG,"[HTTP] Uploaded file too large! Aborting\n");
-     request->send(406, "text/html", http_fmt(
-       "<html><body><h1>File is too large!</h1> Current limit is %d<br><br><a href=/>Return to main view</a></body></html",
-       MAX_Prog_File_Size));
+     g_upload_outcome = UPLOAD_TOO_LARGE;
      abort=true;
+     if(newFile) delete_file(newFile);
      return;
   }
     
   if(!index){
+    g_upload_outcome = UPLOAD_OK;
+    g_upload_prog_err = 0;
+    abort = false;
     snprintf(upload_path, sizeof(upload_path), "%s/%s", PRG_Directory, filename.c_str());
     DBG dbgLog(LOG_INFO,"UploadStart: %s\n", upload_path);
     
@@ -572,9 +632,7 @@ static char upload_path[MAX_FILENAME + 1];
       const AsyncWebHeader* h = request->getHeader("Content-Length");
       if(h->value().toInt()>MAX_Prog_File_Size){
         DBG dbgLog(LOG_DEBUG,"[HTTP] Uploaded file too large! Aborting\n");
-        request->send(406, "text/html", http_fmt(
-          "<html><body><h1>File is too large!</h1> Current limit is %d<br><br><a href=/programs/>Return to programs view</a></body></html",
-          MAX_Prog_File_Size));
+        g_upload_outcome = UPLOAD_TOO_LARGE;
         abort=true;
         return;
       }
@@ -583,9 +641,7 @@ static char upload_path[MAX_FILENAME + 1];
     // Abort if filename is too long (otherwise esp will not write file to LittleFS silently!)
     if(strlen(upload_path)>MAX_FILENAME){
       DBG dbgLog(LOG_DEBUG,"[HTTP] Uploaded filename is too large! Aborting\n");
-      request->send(406, "text/html", http_fmt(
-        "<html><body><h1>Filename is too long!</h1> Current limit is %d letters for directory and filename, so program name can be only %d <br><br><a href=/programs/>Return to programs view</a></body></html",
-        MAX_FILENAME, MAX_PROGNAME));
+      g_upload_outcome = UPLOAD_NAME_LONG;
       abort=true;
       return;
     }
@@ -596,8 +652,7 @@ static char upload_path[MAX_FILENAME + 1];
     // Abort if filename contains not allowed characters or trys to overwrite index.html
     if(!valid_filename(tmp_filename) || filename.compareTo("index.html")==0){
       DBG dbgLog(LOG_DEBUG,"[HTTP] Uploaded filename containg bad characters! Aborting\n");
-      request->send(406, "text/html",
-        "<html><body><h1>Filename is bad!</h1> Filename contains not allowed characters - use letters, numbers and . _ signs <br><br><a href=/programs/>Return to programs view</a></body></html");
+      g_upload_outcome = UPLOAD_NAME_BAD;
       abort=true;
       return;
     }
@@ -608,10 +663,9 @@ static char upload_path[MAX_FILENAME + 1];
   DBG dbgLog(LOG_DEBUG,"[HTTP] Next iteration of file upload...\n");
   for(size_t i=0; i<len; i++){
     if(!check_valid_chars(data[i])){ // Basic sanitization - check for allowed characters
-      request->send(200, "text/html",
-        "<html><body><h1>File contains not allowed character(s)!</h1> You can use all letters, numbers and basic symbols in ASCII code.<br><br><a href=/>Return to main view</a></body></html");
       delete_file(newFile);
       DBG dbgLog(LOG_ERR,"[HTTP] Basic program check failed!\n");
+      g_upload_outcome = UPLOAD_BAD_CHARS;
       abort=true;
       return;
     }else newFile.write(data[i]);
@@ -628,16 +682,13 @@ static char upload_path[MAX_FILENAME + 1];
     uint8_t err=Load_program(fname);
     
     if(err){  // program did not validate correctly
-      request->send(200, "text/html", http_fmt(
-        "<html><body><h1>Program stucture is incorrect!</h1> Error code %u.<br><br><a href=/programs/>Return to programs</a></body></html",
-        err));
+      g_upload_outcome = UPLOAD_INVALID_PROG;
+      g_upload_prog_err = err;
       delete_file(newFile=LittleFS.open(upload_path, "r"));  // open again to close via existing helper
       DBG dbgLog(LOG_ERR,"[HTTP] Detailed program check failed!\n");
-      abort=true; // this will never happend...
-      request->redirect("/programs");
     }else{ // Everything went fine - commit file
       Generate_INDEX();
-      request->redirect("/programs");
+      g_upload_outcome = UPLOAD_OK;
     }
   }
 }
@@ -840,6 +891,9 @@ void SETUP_WebServer(void) {
   server.on("/PIDKiln_chart.json", HTTP_GET, handleChartJson);
 
   // Dynamic directory indexes (no rewritten index.html on LittleFS)
+  server.on("/programs", HTTP_GET, [](AsyncWebServerRequest *request) {
+    request->redirect("/programs/");
+  });
   server.on("/programs/", HTTP_GET, handleProgramsIndex);
   server.on("/programs/index.html", HTTP_GET, handleProgramsIndex);
   server.on("/logs/", HTTP_GET, handleLogsIndex);
@@ -847,11 +901,8 @@ void SETUP_WebServer(void) {
   optionally_auth_static(server.serveStatic("/programs/", LittleFS, "/programs/"));
   optionally_auth_static(server.serveStatic("/logs/", LittleFS, "/logs/"));
 
-  // Upload new programs
-  server.on("/upload", HTTP_POST, [](AsyncWebServerRequest *request){
-    if(!_webAuth(request)) return;
-    request->send(200);
-  }, handleUpload);
+  // Upload new programs (response must come from completion handler, not chunk cb)
+  server.on("/upload", HTTP_POST, handleUploadDone, handleUpload);
 
   server.on("/debug_board.html", HTTP_GET, [](AsyncWebServerRequest *request){
     if(!_webAuth(request)) return;
