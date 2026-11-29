@@ -370,6 +370,37 @@
     else $("pe-empty-add").setAttribute("hidden", "");
   }
 
+  function stepSummaryLabel(i, step) {
+    return "Step " + (i + 1) + " — " + step.target_c + " °C";
+  }
+
+  function renderStatus() {
+    var issues = validateProgram(state.program);
+    var elIssues = $("pe-issues");
+    elIssues.hidden = !issues.length;
+    elIssues.textContent = issues.join("; ");
+
+    var elMsg = $("pe-msg");
+    if (state.message) {
+      elMsg.hidden = false;
+      elMsg.textContent = state.message;
+      elMsg.className = "status-line" + (state.messageBad ? " bad" : " ok");
+    } else {
+      elMsg.hidden = true;
+    }
+  }
+
+  function updateStepSummary(i) {
+    var step = state.program.steps[i];
+    if (!step) return;
+    var details = $("pe-steps").querySelector(
+      'details.pe-step[data-i="' + i + '"]'
+    );
+    if (!details) return;
+    var summary = details.querySelector("summary");
+    if (summary) summary.textContent = stepSummaryLabel(i, step);
+  }
+
   function renderStepsForm() {
     var prog = state.program;
     $("pe-fname").value = state.filename;
@@ -388,11 +419,9 @@
         (state.selected === i ? " open" : "") +
         ' data-i="' +
         i +
-        '"><summary>Step ' +
-        (i + 1) +
-        " — " +
-        step.target_c +
-        ' °C</summary><div class="pe-step-grid">';
+        '"><summary>' +
+        stepSummaryLabel(i, step) +
+        '</summary><div class="pe-step-grid">';
       html +=
         "<label>Target °C" +
         numInput("target_c", { i: i, min: 0, max: MAX_TEMP, val: step.target_c }) +
@@ -428,25 +457,18 @@
         "</label></div></details>";
     }
     box.innerHTML = html;
-
-    var issues = validateProgram(prog);
-    var elIssues = $("pe-issues");
-    elIssues.hidden = !issues.length;
-    elIssues.textContent = issues.join("; ");
-
-    var elMsg = $("pe-msg");
-    if (state.message) {
-      elMsg.hidden = false;
-      elMsg.textContent = state.message;
-      elMsg.className = "status-line" + (state.messageBad ? " bad" : " ok");
-    } else {
-      elMsg.hidden = true;
-    }
+    renderStatus();
   }
 
   function refresh() {
     renderChart();
     renderStepsForm();
+  }
+
+  /** Chart + status only — keeps step inputs mounted so typing does not steal focus. */
+  function refreshLive() {
+    renderChart();
+    renderStatus();
   }
 
   function svgPoint(evt, svg) {
@@ -698,6 +720,8 @@
       var idx = +el.getAttribute("data-i");
       if (field == null || isNaN(idx)) return;
 
+      state.selected = idx;
+
       if (field === "mode") {
         var cur = state.program.steps[idx];
         state.program.steps[idx] =
@@ -712,13 +736,16 @@
                 hold_min: cur.hold_min,
                 ramp_min: cur.ramp_min != null ? cur.ramp_min : 30,
               };
-      } else {
-        var patch = {};
-        patch[field] = parseInt(el.value, 10) || 0;
-        patchStep(idx, patch);
+        // Mode swap changes which number field exists — rebuild the form.
+        refresh();
+        return;
       }
-      state.selected = idx;
-      refresh();
+
+      var patch = {};
+      patch[field] = parseInt(el.value, 10) || 0;
+      patchStep(idx, patch);
+      if (field === "target_c") updateStepSummary(idx);
+      refreshLive();
     });
 
     on($("pe-steps"), "toggle", function (evt) {
