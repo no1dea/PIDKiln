@@ -20,7 +20,7 @@
 ## Auth
 
 - HTTP Basic via `WebHost_Auth`. Empty `Auth_Password` disables auth (first-boot); set a password before LAN exposure.
-- Shipped `data/etc/pidkiln.conf` defaults leave auth and SoftAP passwords blank.
+- Shipped `data/etc/pidkiln.conf.example` defaults leave auth and SoftAP passwords blank; copy to `pidkiln.conf` locally (gitignored).
 
 ## Arduino-ESP32 4.x validation checklist
 
