@@ -8,6 +8,10 @@
 
 // Find and change item in preferences
 //
+static boolean Is_pin_pref(uint16_t idx){
+  return idx >= PRF_PIN_SSR1 && idx <= PRF_PIN_ENC_BTN;
+}
+
 boolean Change_prefs_value(String item, String value){
   for(uint16_t a=0; a<PRF_end; a++){
     if(item.equalsIgnoreCase(String(PrefsName[a]))){  // we have found an matching prefs value
@@ -20,7 +24,12 @@ boolean Change_prefs_value(String item, String value){
         DBG dbgLog(LOG_DEBUG,"[PREFS]  -> For %s saved STRING item value:%s type:%d\n",PrefsName[a],Prefs[a].value.str,(int)Prefs[a].type);
         return true;
       }else if(Prefs[a].type==UINT8){
-        Prefs[a].value.uint8=(uint8_t)value.toInt();
+        long v = value.toInt();
+        if(Is_pin_pref(a) && (v < 0 || v > 39)){
+          DBG dbgLog(LOG_ERR,"[PREFS]  -> Rejected pin %s value:%ld (valid 0-39)\n",PrefsName[a],v);
+          return false;
+        }
+        Prefs[a].value.uint8=(uint8_t)v;
         DBG dbgLog(LOG_DEBUG,"[PREFS]  -> For %s saved UINT8 item value:%d type:%d\n",PrefsName[a],Prefs[a].value.uint8,(int)Prefs[a].type);
         return true;
       }else if(Prefs[a].type==UINT16){
@@ -283,6 +292,47 @@ char tmp[30];
       case PRF_SYSLOG_PORT:
         Prefs[PRF_SYSLOG_PORT].type=UINT16;
         Prefs[PRF_SYSLOG_PORT].value.uint16=0;
+        break;
+
+      case PRF_PIN_SSR1:
+        Prefs[PRF_PIN_SSR1].type=UINT8;
+        Prefs[PRF_PIN_SSR1].value.uint8=DEFAULT_PIN_SSR1;
+        break;
+      case PRF_PIN_MAXCS1:
+        Prefs[PRF_PIN_MAXCS1].type=UINT8;
+        Prefs[PRF_PIN_MAXCS1].value.uint8=DEFAULT_PIN_MAXCS1;
+        break;
+      case PRF_PIN_EMR:
+        Prefs[PRF_PIN_EMR].type=UINT8;
+        Prefs[PRF_PIN_EMR].value.uint8=DEFAULT_PIN_EMR;
+        break;
+      case PRF_PIN_SSR2:
+        Prefs[PRF_PIN_SSR2].type=UINT8;
+        Prefs[PRF_PIN_SSR2].value.uint8=DEFAULT_PIN_SSR2;
+        break;
+      case PRF_PIN_MAXCS2:
+        Prefs[PRF_PIN_MAXCS2].type=UINT8;
+        Prefs[PRF_PIN_MAXCS2].value.uint8=DEFAULT_PIN_MAXCS2;
+        break;
+      case PRF_PIN_ENERGY:
+        Prefs[PRF_PIN_ENERGY].type=UINT8;
+        Prefs[PRF_PIN_ENERGY].value.uint8=DEFAULT_PIN_ENERGY;
+        break;
+      case PRF_PIN_ALARM:
+        Prefs[PRF_PIN_ALARM].type=UINT8;
+        Prefs[PRF_PIN_ALARM].value.uint8=DEFAULT_PIN_ALARM;
+        break;
+      case PRF_PIN_ENC_A:
+        Prefs[PRF_PIN_ENC_A].type=UINT8;
+        Prefs[PRF_PIN_ENC_A].value.uint8=DEFAULT_PIN_ENC_A;
+        break;
+      case PRF_PIN_ENC_B:
+        Prefs[PRF_PIN_ENC_B].type=UINT8;
+        Prefs[PRF_PIN_ENC_B].value.uint8=DEFAULT_PIN_ENC_B;
+        break;
+      case PRF_PIN_ENC_BTN:
+        Prefs[PRF_PIN_ENC_BTN].type=UINT8;
+        Prefs[PRF_PIN_ENC_BTN].value.uint8=DEFAULT_PIN_ENC_BTN;
         break;
 
       default:

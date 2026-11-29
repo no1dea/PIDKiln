@@ -1,7 +1,7 @@
 #include "PIDKiln.h"
 
-void Enable_EMR() { digitalWrite(EMR_RELAY_PIN, HIGH); }
+void Enable_EMR() { digitalWrite(Prefs[PRF_PIN_EMR].value.uint8, HIGH); }
 
-void Disable_EMR() { digitalWrite(EMR_RELAY_PIN, LOW); }
+void Disable_EMR() { digitalWrite(Prefs[PRF_PIN_EMR].value.uint8, LOW); }
 
-void Setup_EMR() { pinMode(EMR_RELAY_PIN, OUTPUT); }
+void Setup_EMR() { pinMode(Prefs[PRF_PIN_EMR].value.uint8, OUTPUT); }

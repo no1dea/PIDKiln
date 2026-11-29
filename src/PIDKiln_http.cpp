@@ -105,6 +105,17 @@ String Preferences_parser(const String& var){
  else if(var=="DBG_Syslog_Port") return String(Prefs[PRF_SYSLOG_PORT].value.uint16);
  else if(var=="DBG_Syslog_Srv") return String(Prefs[PRF_SYSLOG_SRV].value.str);
 
+ else if(var=="Pin_SSR1") return String(Prefs[PRF_PIN_SSR1].value.uint8);
+ else if(var=="Pin_MAXCS1") return String(Prefs[PRF_PIN_MAXCS1].value.uint8);
+ else if(var=="Pin_EMR") return String(Prefs[PRF_PIN_EMR].value.uint8);
+ else if(var=="Pin_SSR2") return String(Prefs[PRF_PIN_SSR2].value.uint8);
+ else if(var=="Pin_MAXCS2") return String(Prefs[PRF_PIN_MAXCS2].value.uint8);
+ else if(var=="Pin_Energy") return String(Prefs[PRF_PIN_ENERGY].value.uint8);
+ else if(var=="Pin_Alarm") return String(Prefs[PRF_PIN_ALARM].value.uint8);
+ else if(var=="Pin_EncA") return String(Prefs[PRF_PIN_ENC_A].value.uint8);
+ else if(var=="Pin_EncB") return String(Prefs[PRF_PIN_ENC_B].value.uint8);
+ else if(var=="Pin_EncBtn") return String(Prefs[PRF_PIN_ENC_BTN].value.uint8);
+
  else if(var=="ERRORS" && Errors){
   String out=http_fmt("<div class=error> There where errors: %s</div>", Errors);
   DBG dbgLog(LOG_ERR,"[HTTP] Errors pointer1:%p\n",Errors);

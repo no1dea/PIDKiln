@@ -107,3 +107,16 @@ Alarm_Timeout = 5
 # How many thermocouple A and B errors combined, we can tolerate without aborting program.
 # If you have sporadic thermocouple read errors, you can increase this value. 
 MAX31855_Error_Grace_Count = 5
+
+# Digital GPIO pin map (0-39). Defaults match the documented wiring. SPI buses stay fixed.
+# Changes apply on reboot. Avoid assigning the same pin to two functions.
+# Pin_SSR1 = 25
+# Pin_MAXCS1 = 27
+# Pin_EMR = 21
+# Pin_SSR2 = 22
+# Pin_MAXCS2 = 15
+# Pin_Energy = 33
+# Pin_Alarm = 26
+# Pin_EncA = 34
+# Pin_EncB = 35
+# Pin_EncBtn = 32

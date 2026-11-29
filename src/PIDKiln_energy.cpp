@@ -45,6 +45,6 @@ static void Power_Loop(void *parameter) {
 }
 
 void Setup_Energy() {
-  emon1.current(ENERGY_MON_PIN, ENERGY_MON_AMPS);
+  emon1.current(Prefs[PRF_PIN_ENERGY].value.uint8, ENERGY_MON_AMPS);
   xTaskCreatePinnedToCore(Power_Loop, "Power_metter", 8192, NULL, 2, NULL, 1);
 }

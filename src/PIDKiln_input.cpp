@@ -12,6 +12,11 @@ volatile int lastEncoded = 0;
 volatile int encoderValue = 0;
 volatile unsigned long encoderButton = 0;
 
+/* Cached at Setup_Input — prefs apply on reboot only */
+static uint8_t enc_pin_a = DEFAULT_PIN_ENC_A;
+static uint8_t enc_pin_b = DEFAULT_PIN_ENC_B;
+static uint8_t enc_pin_btn = DEFAULT_PIN_ENC_BTN;
+
 // Global value of the encoder position
 int lastencoderValueT = 0;
 byte menu_pos=0,screen_pos=0;
@@ -125,7 +130,7 @@ void Input_Loop(void * parameter) {
   for(;;){
     if(encoderButton){
       vTaskDelay(pdMS_TO_TICKS(ENCODER_BUTTON_DELAY));
-      if(digitalRead(ENCODER0_BUTTON)!=LOW){ // Button is still pressed - skip, perhaps it's a long press
+      if(digitalRead(enc_pin_btn)!=LOW){ // Button is still pressed - skip, perhaps it's a long press
         if(encoderButton+Long_Press>=millis()){ // quick press
           DBG dbgLog(LOG_DEBUG,"[INPUT] Button pressed %f seconds\n",(float)(millis()-encoderButton)/1000);
           button_Short_Press();
@@ -160,11 +165,11 @@ void Input_Loop(void * parameter) {
 //
 void handleInterrupt() {
 
-  if(digitalRead(ENCODER0_BUTTON)==LOW){
+  if(digitalRead(enc_pin_btn)==LOW){
       encoderButton=millis();
   }else{ // Those two events can be simultaneous - but this is also ok, usually user does not press and turn
-    int MSB = digitalRead(ENCODER0_PINA); //MSB = most significant bit
-    int LSB = digitalRead(ENCODER0_PINB); //LSB = least significant bit
+    int MSB = digitalRead(enc_pin_a); //MSB = most significant bit
+    int LSB = digitalRead(enc_pin_b); //LSB = least significant bit
     int encoded = (MSB << 1) |LSB; //converting the 2 pin value to single number
     int sum  = (lastEncoded << 2) | encoded; //adding it to the previous encoded value
 
@@ -179,18 +184,17 @@ void handleInterrupt() {
 // Setup all input pins and interrupts
 //
 void Setup_Input() {
+  enc_pin_a = Prefs[PRF_PIN_ENC_A].value.uint8;
+  enc_pin_b = Prefs[PRF_PIN_ENC_B].value.uint8;
+  enc_pin_btn = Prefs[PRF_PIN_ENC_BTN].value.uint8;
 
-  pinMode(ENCODER0_PINA, INPUT_PULLUP); 
-  pinMode(ENCODER0_PINB, INPUT_PULLUP);
-  pinMode(ENCODER0_BUTTON, INPUT_PULLUP);
+  pinMode(enc_pin_a, INPUT_PULLUP);
+  pinMode(enc_pin_b, INPUT_PULLUP);
+  pinMode(enc_pin_btn, INPUT_PULLUP);
 
-  //digitalWrite(ENCODER0_PINA, HIGH); //turn pullup resistor on
-  //digitalWrite(ENCODER0_PINB, HIGH); //turn pullup resistor on
-  //digitalWrite(ENCODER0_BUTTON, HIGH); //turn pullup resistor on
-
-  attachInterrupt(ENCODER0_PINA, handleInterrupt, CHANGE);
-  attachInterrupt(ENCODER0_PINB, handleInterrupt, CHANGE);
-  attachInterrupt(ENCODER0_BUTTON, handleInterrupt, FALLING);
+  attachInterrupt(enc_pin_a, handleInterrupt, CHANGE);
+  attachInterrupt(enc_pin_b, handleInterrupt, CHANGE);
+  attachInterrupt(enc_pin_btn, handleInterrupt, FALLING);
 
   xTaskCreatePinnedToCore(
               Input_Loop,       /* Task function. */

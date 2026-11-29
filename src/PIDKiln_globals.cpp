@@ -71,6 +71,8 @@ const char *PrefsName[] = {
   "PID_Temp_Threshold", "LOG_Window", "LOG_Files_Limit", "MIN_Temperature", "MAX_Temperature",
   "MAX_Housing_Temperature", "Thermal_Runaway", "Alarm_Timeout", "MAX31855_Error_Grace_Count",
   "DBG_Serial", "DBG_Syslog", "DBG_Syslog_Srv", "DBG_Syslog_Port",
+  "Pin_SSR1", "Pin_MAXCS1", "Pin_EMR", "Pin_SSR2", "Pin_MAXCS2", "Pin_Energy", "Pin_Alarm",
+  "Pin_EncA", "Pin_EncB", "Pin_EncBtn",
 };
 
 struct PrefsStruct Prefs[PRF_end];

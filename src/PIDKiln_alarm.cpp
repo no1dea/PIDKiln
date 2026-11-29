@@ -2,14 +2,14 @@
 
 void STOP_Alarm() {
   ALARM_countdown = 0;
-  digitalWrite(ALARM_PIN, LOW);
+  digitalWrite(Prefs[PRF_PIN_ALARM].value.uint8, LOW);
 }
 
 void START_Alarm() {
   if (!Prefs[PRF_ALARM_TIMEOUT].value.uint16)
     return;
   ALARM_countdown = Prefs[PRF_ALARM_TIMEOUT].value.uint16;
-  digitalWrite(ALARM_PIN, HIGH);
+  digitalWrite(Prefs[PRF_PIN_ALARM].value.uint8, HIGH);
 }
 
-void Setup_Alarm() { pinMode(ALARM_PIN, OUTPUT); }
+void Setup_Alarm() { pinMode(Prefs[PRF_PIN_ALARM].value.uint8, OUTPUT); }

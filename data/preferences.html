@@ -296,6 +296,91 @@
    </fieldset>
 
    <fieldset>
+    <legend>Hardware pins</legend>
+     <p><sup>GPIO numbers for digital I/O. SPI bus pins (HSPI/LCD) are fixed. Changes apply after reboot. Do not assign the same pin to two functions.</sup></p>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_SSR1">SSR1 relay</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_SSR1" name="Pin_SSR1" min="0" max="39" value="~Pin_SSR1~" title="GPIO for primary SSR">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_MAXCS1">MAX31855 A CS</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_MAXCS1" name="Pin_MAXCS1" min="0" max="39" value="~Pin_MAXCS1~" title="Chip select for kiln thermocouple">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_EMR">EMR relay</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_EMR" name="Pin_EMR" min="0" max="39" value="~Pin_EMR~" title="GPIO for electromagnetic relay">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_SSR2">SSR2 relay</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_SSR2" name="Pin_SSR2" min="0" max="39" value="~Pin_SSR2~" title="GPIO for secondary SSR">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_MAXCS2">MAX31855 B CS</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_MAXCS2" name="Pin_MAXCS2" min="0" max="39" value="~Pin_MAXCS2~" title="Chip select for housing thermocouple">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_Energy">Energy monitor</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_Energy" name="Pin_Energy" min="0" max="39" value="~Pin_Energy~" title="ADC GPIO for CT current sensor">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_Alarm">Alarm output</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_Alarm" name="Pin_Alarm" min="0" max="39" value="~Pin_Alarm~" title="GPIO for alarm buzzer/relay">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_EncA">Encoder A</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_EncA" name="Pin_EncA" min="0" max="39" value="~Pin_EncA~" title="Rotary encoder pin A (S2)">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_EncB">Encoder B</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_EncB" name="Pin_EncB" min="0" max="39" value="~Pin_EncB~" title="Rotary encoder pin B (S1)">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_EncBtn">Encoder button</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_EncBtn" name="Pin_EncBtn" min="0" max="39" value="~Pin_EncBtn~" title="Rotary encoder push button">
+      </div>
+     </div>
+   </fieldset>
+
+   <fieldset>
     <legend>Monitoring</legend>
      <div class="row">
       <div class="col-25">

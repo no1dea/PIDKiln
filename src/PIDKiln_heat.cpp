@@ -7,7 +7,7 @@
 #include "PIDKiln_max31855_decode.h"
 
 SPIClass *ESP32_SPI = new SPIClass(HSPI);
-Adafruit_MAX31855 ThermocoupleA(MAXCS1, ESP32_SPI);
+static Adafruit_MAX31855 *ThermocoupleA = nullptr;
 
 boolean SSR_On;
 
@@ -16,7 +16,7 @@ double Energy_Usage = 0;
 
 void Enable_SSR() {
   if (!SSR_On) {
-    digitalWrite(SSR1_RELAY_PIN, HIGH);
+    digitalWrite(Prefs[PRF_PIN_SSR1].value.uint8, HIGH);
     Kiln_SSR2_Set(true);
     SSR_On = true;
   }
@@ -24,7 +24,7 @@ void Enable_SSR() {
 
 void Disable_SSR() {
   if (SSR_On) {
-    digitalWrite(SSR1_RELAY_PIN, LOW);
+    digitalWrite(Prefs[PRF_PIN_SSR1].value.uint8, LOW);
     Kiln_SSR2_Set(false);
     SSR_On = false;
   }
@@ -58,7 +58,8 @@ static void Handle_ThermocoupleA_Fault(uint8_t err) {
 }
 
 void Update_TemperatureA() {
-  uint32_t raw = Max31855_SpiRead32(ESP32_SPI, MAXCS1);
+  uint8_t cs = Prefs[PRF_PIN_MAXCS1].value.uint8;
+  uint32_t raw = Max31855_SpiRead32(ESP32_SPI, cs);
   Max31855Sample sample = Max31855_Decode(raw, MAX31855_FAULT_ALL);
 
   if (!sample.ok) {
@@ -79,12 +80,15 @@ void Update_TemperatureA() {
 }
 
 void Setup_Heat() {
-  pinMode(SSR1_RELAY_PIN, OUTPUT);
-  pinMode(MAXCS1, OUTPUT);
-  digitalWrite(MAXCS1, HIGH);
+  uint8_t ssr = Prefs[PRF_PIN_SSR1].value.uint8;
+  uint8_t cs = Prefs[PRF_PIN_MAXCS1].value.uint8;
+  pinMode(ssr, OUTPUT);
+  pinMode(cs, OUTPUT);
+  digitalWrite(cs, HIGH);
   SSR_On = false;
   ESP32_SPI->begin(14, 12, 13);
-  if (!ThermocoupleA.begin()) {
+  ThermocoupleA = new Adafruit_MAX31855(cs, ESP32_SPI);
+  if (!ThermocoupleA->begin()) {
     DBG dbgLog(LOG_ERR, "[HEAT] MAX31855 ThermocoupleA begin() failed\n");
   }
 }

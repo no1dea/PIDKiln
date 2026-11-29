@@ -29,7 +29,8 @@ void Update_TemperatureB() {
   if (!ThermocoupleB)
     return;
 
-  uint32_t raw = Max31855_SpiRead32(Kiln_Get_MAX_SPI(), MAXCS2);
+  uint8_t cs = Prefs[PRF_PIN_MAXCS2].value.uint8;
+  uint32_t raw = Max31855_SpiRead32(Kiln_Get_MAX_SPI(), cs);
   Max31855Sample sample = Max31855_Decode(raw, MAX31855_FAULT_ALL);
 
   if (!sample.ok) {
@@ -50,9 +51,10 @@ void Update_TemperatureB() {
 }
 
 void Setup_Housing_TC() {
-  pinMode(MAXCS2, OUTPUT);
-  digitalWrite(MAXCS2, HIGH);
-  ThermocoupleB = new Adafruit_MAX31855(MAXCS2, Kiln_Get_MAX_SPI());
+  uint8_t cs = Prefs[PRF_PIN_MAXCS2].value.uint8;
+  pinMode(cs, OUTPUT);
+  digitalWrite(cs, HIGH);
+  ThermocoupleB = new Adafruit_MAX31855(cs, Kiln_Get_MAX_SPI());
   if (!ThermocoupleB->begin()) {
     DBG dbgLog(LOG_ERR, "[HOUSING] MAX31855 ThermocoupleB begin() failed\n");
   }

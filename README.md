@@ -67,6 +67,8 @@ Initially for kiln housing temperature readout I wanted to use thermistors, but 
 
 ## GPIO/PINs connection
 
+Default digital GPIOs below can be overridden at runtime via **Preferences → Hardware pins** (or `Pin_*` keys in `/etc/pidkiln.conf`). Changes apply after reboot. HSPI (thermocouple) and VSPI (LCD) bus pins stay fixed. Avoid colliding pins.
+
 **LCD**
 
 Connected to one of three SPI on ESP32 - called VSPI (MOSI-23, MISO-19, CLK-18, CS-5)
