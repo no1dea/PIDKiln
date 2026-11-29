@@ -110,7 +110,7 @@ MAX31855_Error_Grace_Count = 5
 
 # Digital GPIO pin map (0-39). Defaults match the documented wiring. SPI buses stay fixed.
 # Changes apply on reboot. Avoid assigning the same pin to two functions.
-# Pin_SSR1 = 25
+# Pin_SSR1 = 19
 # Pin_MAXCS1 = 27
 # Pin_EMR = 21
 # Pin_SSR2 = 22

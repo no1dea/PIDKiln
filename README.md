@@ -121,7 +121,7 @@ GND	| GND
 ESP32	| SSR
 --------|-------
 GND	| GND
-25**    | IN
+19**    | IN
 
 ESP32   | EMR (SLA-05VDC-SL-C)
 --------|----------------
@@ -131,7 +131,7 @@ GND     | GND
 
 (*) Do not connect 5V from ESP - use external source. This can be any 5V-48V power supply with around 1W power.
 
-(**) GPIO 25 (not 19 — 19 is VSPI MISO for the LCD). For an additional SSR (simultaneous with the first) use PIN 22.
+(**) GPIO 19 by default (`DEFAULT_PIN_SSR1`). For an additional SSR (simultaneous with the first) use PIN 22.
 
 **Power meter**
 
@@ -302,7 +302,7 @@ Build checks: `pio run -e esp32-wrover` (HTTP+API) and `pio run -e esp32-wrover-
 - Program/log dir loaders still skip a file named `index.html` (leftover from when indexes were written to the FS)
 - LCD SW-SPI constructor remains commented as an alternate wiring path
 - Dashboard chart uses **uPlot** with live series from `/PIDKiln_chart.json` (RAM ring); CSV under `/logs/` remains the durable archive (power-loss forensics / download)
-- Bench-verify SSR1 on GPIO25, SoftAP prefs, and thermal-runaway abort on real hardware
+- Bench-verify SSR1 on GPIO19, SoftAP prefs, and thermal-runaway abort on real hardware
 
 ### Tests without hardware
 

@@ -50,7 +50,7 @@
 #endif
 
 /* Default digital pin map — live values come from prefs (Pin_*) at boot */
-#define DEFAULT_PIN_SSR1 25
+#define DEFAULT_PIN_SSR1 19
 #define DEFAULT_PIN_MAXCS1 27
 #define DEFAULT_PIN_EMR 21
 #define DEFAULT_PIN_SSR2 22
