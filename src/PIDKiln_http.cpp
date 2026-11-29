@@ -890,10 +890,10 @@ void SETUP_WebServer(void) {
 
   server.on("/PIDKiln_chart.json", HTTP_GET, handleChartJson);
 
-  // Dynamic directory indexes (no rewritten index.html on LittleFS)
-  server.on("/programs", HTTP_GET, [](AsyncWebServerRequest *request) {
-    request->redirect("/programs/");
-  });
+  // Dynamic directory indexes (no rewritten index.html on LittleFS).
+  // Use exact match for /programs — plain server.on("/programs") is prefix-style
+  // (matches /programs/…) and a redirect there caused an infinite loop.
+  server.on(AsyncURIMatcher::exact("/programs"), HTTP_GET, handleProgramsIndex);
   server.on("/programs/", HTTP_GET, handleProgramsIndex);
   server.on("/programs/index.html", HTTP_GET, handleProgramsIndex);
   server.on("/logs/", HTTP_GET, handleLogsIndex);
