@@ -14,7 +14,7 @@
   var hasEnergy = false;
 
   function stroke(color, width) {
-    return { stroke: color, width: width || 2 };
+    return { stroke: color, width: width || 2, spanGaps: true };
   }
 
   function makeOpts(wantEnergy) {
@@ -125,7 +125,9 @@
       livePts = [];
       lastSince = 0;
       hasEnergy = false;
-      incremental = false;
+      lastGen = null;
+      /* Ring was reset — need a full payload (incl. program). Caller must refetch. */
+      return "stale";
     }
     lastGen = payload.gen;
 
@@ -141,6 +143,7 @@
 
     ensurePlot();
     if (plot) plot.setData(buildData());
+    return null;
   }
 
   function fetchChart(full) {
@@ -152,7 +155,9 @@
         return res.json();
       })
       .then(function (data) {
-        applyPayload(data, !full && !!lastSince);
+        if (applyPayload(data, !full && !!lastSince) === "stale") {
+          return fetchChart(true);
+        }
       })
       .catch(function (err) {
         if (typeof console !== "undefined" && console.warn) {
