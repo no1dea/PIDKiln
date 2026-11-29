@@ -179,7 +179,7 @@ This is the short version — for hardware assembly see the [Wiki](https://githu
 6. Upload the LittleFS image from `data/`:
    - `pio run -e esp32-wrover -t uploadfs`
 7. For boards without PSRAM use `-e esp32-wroom` instead.
-8. For production use `-e esp32-wrover-release` (`DEBUG=0`, larger app partitions via `partitions/ota_large_app.csv`). First flash of that env needs a full erase because FS/app offsets differ from `default.csv`.
+8. For production builds see **Production flash** below (`esp32-wrover-release`).
 
 ### Flash on Windows
 
@@ -198,15 +198,28 @@ pio run -e esp32-wrover -t uploadfs
 ```
 
 6. If upload cannot find the board: `pio device list`, then pass the port explicitly, e.g. `pio run -e esp32-wrover -t upload --upload-port COM3` (and the same `--upload-port` for `uploadfs`). You can also set `upload_port = COMx` under the env in [`platformio.ini`](platformio.ini).
-7. Without PSRAM use `-e esp32-wroom`. For production use `-e esp32-wrover-release` (`DEBUG=0`, larger partitions). First flash of that env: backup programs/`pidkiln.conf`, then erase before upload:
+7. Without PSRAM use `-e esp32-wroom`. For production see **Production flash** below.
+8. Serial log (115200): `pio device monitor -e esp32-wrover`
 
-```powershell
+### Production flash
+
+Use env `esp32-wrover-release`: `DEBUG=0` and larger dual-OTA app slots via [`partitions/ota_large_app.csv`](partitions/ota_large_app.csv) (1408 KiB apps, 1152 KiB LittleFS). That table differs from the debug envs’ `default.csv`, so **the first time** you switch to (or from) this env you must full-erase the flash. Erase wipes programs, logs, and `pidkiln.conf` on the device.
+
+1. Backup anything you need from the device (programs, `pidkiln.conf`) via the web UI if the kiln is still reachable.
+2. Ensure local [`data/etc/pidkiln.conf`](data/etc/pidkiln.conf) is ready (copy from [`pidkiln.conf.example`](data/etc/pidkiln.conf.example) if needed) — it is what `uploadfs` writes.
+3. Full erase, then flash firmware and LittleFS:
+
+```
 pio run -e esp32-wrover-release -t erase
 pio run -e esp32-wrover-release -t upload
 pio run -e esp32-wrover-release -t uploadfs
 ```
 
-8. Serial log (115200): `pio device monitor -e esp32-wrover`
+4. On Windows, if the port is not auto-detected, add `--upload-port COMx` to `erase` / `upload` / `uploadfs` (same as **Flash on Windows**).
+5. Later production updates on the **same** partition table: `upload` (and `uploadfs` only if `data/` changed). Skip `erase` unless you change partition CSV again or need a clean slate.
+6. Serial log: `pio device monitor -e esp32-wrover-release`
+
+Web OTA afterwards can update the app partition only; refresh LittleFS with `uploadfs` when needed.
 
 ### Compile-time feature packs
 
