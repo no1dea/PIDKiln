@@ -59,14 +59,32 @@
     };
   }
 
+  /** Linear interpolate planned profile at time t; undefined outside the profile. */
+  function programYAt(t) {
+    var pts = programPts;
+    if (!pts.length) return undefined;
+    if (t < pts[0].t || t > pts[pts.length - 1].t) return undefined;
+    var lo = 0;
+    var hi = pts.length - 1;
+    while (lo < hi - 1) {
+      var mid = (lo + hi) >> 1;
+      if (pts[mid].t <= t) lo = mid;
+      else hi = mid;
+    }
+    var a = pts[lo];
+    var b = pts[hi];
+    if (b.t === a.t) return a.y;
+    return a.y + ((t - a.t) / (b.t - a.t)) * (b.y - a.y);
+  }
+
   function buildData() {
     var map = {};
     function touch(t) {
-      if (!map[t]) map[t] = { t: t, p: null, k: null, c: null, e: null };
+      if (!map[t]) map[t] = { t: t };
       return map[t];
     }
     for (var i = 0; i < programPts.length; i++) {
-      touch(programPts[i].t).p = programPts[i].y;
+      touch(programPts[i].t);
     }
     for (var j = 0; j < livePts.length; j++) {
       var row = touch(livePts[j].t);
@@ -90,10 +108,13 @@
     for (var n = 0; n < times.length; n++) {
       var r = map[times[n]];
       xs.push(r.t);
-      yp.push(r.p);
-      yk.push(r.k);
-      yc.push(r.c);
-      ye.push(r.e);
+      /* Interpolate program onto every x so live samples cannot punch holes in it. */
+      var py = programYAt(r.t);
+      yp.push(py === undefined ? null : py);
+      /* undefined = alignment padding (uPlot connects across); null = real gap */
+      yk.push("k" in r ? r.k : undefined);
+      yc.push("c" in r ? r.c : undefined);
+      ye.push("e" in r ? r.e : undefined);
     }
     if (!xs.length) {
       xs = [Math.floor(Date.now() / 1000)];
@@ -131,7 +152,7 @@
     }
     lastGen = payload.gen;
 
-    if (!incremental && payload.program && payload.program.length) {
+    if (!incremental && Array.isArray(payload.program)) {
       programPts = payload.program.slice();
     }
 
