@@ -27,7 +27,7 @@
   <h1>Flash firmware</h1>
   <div class="container">
    ~ERRORS~
-   <form method="post" action="/flash_firmware.html" enctype="multipart/form-data">
+   <form id="fw_form" method="post" action="/flash_firmware.html" enctype="multipart/form-data">
     <fieldset>
      <legend>Upload new firmware</legend>
      <div class="row">
@@ -35,17 +35,100 @@
        <label for="update_firmware">Choose the firmware file</label>
       </div>
       <div class="col-75">
-       <input type="file" name="update" id="update_firmware" accept=".bin">
+       <input type="file" name="update" id="update_firmware" accept=".bin" required>
       </div>
+     </div>
+     <div id="fw_progress" class="fw-progress" hidden>
+      <div class="fw-progress-track" aria-hidden="true">
+       <div id="fw_progress_bar" class="fw-progress-bar"></div>
+      </div>
+      <p id="fw_status" class="fw-status" role="status" aria-live="polite">Uploading…</p>
      </div>
      <div class="form-actions">
       <span></span>
-      <input type="submit" value="Upload new firmware">
+      <input type="submit" id="fw_submit" value="Upload new firmware">
      </div>
     </fieldset>
    </form>
   </div>
  </main>
+
+ <script>
+(function () {
+  var form = document.getElementById("fw_form");
+  var fileInput = document.getElementById("update_firmware");
+  var submit = document.getElementById("fw_submit");
+  var progress = document.getElementById("fw_progress");
+  var bar = document.getElementById("fw_progress_bar");
+  var status = document.getElementById("fw_status");
+  var uploading = false;
+
+  function setBusy(busy) {
+    uploading = busy;
+    submit.disabled = busy;
+    fileInput.disabled = busy;
+    submit.value = busy ? "Uploading…" : "Upload new firmware";
+  }
+
+  function setProgress(pct, text) {
+    progress.hidden = false;
+    bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    status.textContent = text;
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (uploading) return;
+    if (!fileInput.files || !fileInput.files.length) {
+      alert("Choose a firmware file first.");
+      return;
+    }
+
+    var file = fileInput.files[0];
+    var body = new FormData();
+    body.append("update", file, file.name);
+
+    setBusy(true);
+    setProgress(0, "Uploading 0%…");
+
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", form.action, true);
+
+    xhr.upload.onprogress = function (ev) {
+      if (!ev.lengthComputable) return;
+      var pct = Math.round((ev.loaded / ev.total) * 100);
+      setProgress(pct, "Uploading " + pct + "%…");
+    };
+
+    xhr.upload.onload = function () {
+      setProgress(100, "Upload complete — flashing and rebooting…");
+    };
+
+    xhr.onload = function () {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        setProgress(100, "Firmware accepted. Device is rebooting — redirecting in about 20 seconds…");
+        setTimeout(function () {
+          window.location.href = "/about.html";
+        }, 20000);
+        return;
+      }
+      setBusy(false);
+      setProgress(0, "Upload failed (HTTP " + xhr.status + "). Try again.");
+      bar.style.width = "0%";
+    };
+
+    xhr.onerror = function () {
+      // Connection often drops when the ESP reboots mid-response after a successful flash.
+      setProgress(100, "Connection lost — device may be rebooting. Redirecting in about 20 seconds…");
+      setTimeout(function () {
+        window.location.href = "/about.html";
+      }, 20000);
+    };
+
+    xhr.send(body);
+  });
+})();
+ </script>
 
 </body>
 </html>

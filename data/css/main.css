@@ -227,6 +227,32 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Firmware upload progress */
+.fw-progress {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.fw-progress-track {
+  height: 0.55rem;
+  background: var(--bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.fw-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--heat);
+  transition: width 0.15s ease-out;
+}
+
+.fw-status {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 input.floatr {
   margin-left: auto;
 }
