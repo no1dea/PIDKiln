@@ -66,8 +66,8 @@ int PIDKiln_parse_program_json(const char *json, size_t len, uint16_t max_temp,
  * Extract name/description without validating steps.
  * Returns 1 if JSON parses; 0 on failure. Missing fields leave outputs empty.
  */
-int PIDKiln_program_meta_from_json(const char *json, size_t len, char *name_out,
-                                   size_t name_cap, char *desc_out, size_t desc_cap);
+int PIDKiln_program_meta_from_json(const char *json, size_t len, char *name_out, size_t name_cap,
+                                   char *desc_out, size_t desc_cap);
 
 /* Index of first '#' for inline comments, or -1 if none. Used by prefs loader. */
 int PIDKiln_inline_comment_pos(const char *line);

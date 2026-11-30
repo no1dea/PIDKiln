@@ -199,8 +199,8 @@ int PIDKiln_parse_program_json(const char *json, size_t len, uint16_t max_temp,
   return PIDKILN_PRG_OK;
 }
 
-int PIDKiln_program_meta_from_json(const char *json, size_t len, char *name_out,
-                                   size_t name_cap, char *desc_out, size_t desc_cap) {
+int PIDKiln_program_meta_from_json(const char *json, size_t len, char *name_out, size_t name_cap,
+                                   char *desc_out, size_t desc_cap) {
   if (name_out && name_cap)
     name_out[0] = '\0';
   if (desc_out && desc_cap)

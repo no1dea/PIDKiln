@@ -118,8 +118,9 @@ static void test_parse_json_rate_with_measured_start(void) {
 
 static void test_parse_json_rejects_both_or_neither_ramp(void) {
   PIDKiln_ProgramParsed out;
-  const char *both = "{\"schema\":\"pidkiln.program/v1\",\"name\":\"both\","
-                     "\"steps\":[{\"target_c\":95,\"ramp_min\":30,\"rate_c_per_h\":100,\"hold_min\":20}]}";
+  const char *both =
+      "{\"schema\":\"pidkiln.program/v1\",\"name\":\"both\","
+      "\"steps\":[{\"target_c\":95,\"ramp_min\":30,\"rate_c_per_h\":100,\"hold_min\":20}]}";
   const char *neither = "{\"schema\":\"pidkiln.program/v1\",\"name\":\"neither\","
                         "\"steps\":[{\"target_c\":95,\"hold_min\":20}]}";
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_STEP,
@@ -132,12 +133,12 @@ static void test_parse_json_rejects_hot_and_bad_schema(void) {
   PIDKiln_ProgramParsed out;
   const char *hot = "{\"schema\":\"pidkiln.program/v1\",\"name\":\"hot\","
                     "\"steps\":[{\"target_c\":1360,\"ramp_min\":10,\"hold_min\":0}]}";
-  const char *bad =
-      "{\"schema\":\"other\",\"name\":\"x\",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
-  const char *noname =
-      "{\"schema\":\"pidkiln.program/v1\",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
-  const char *emptyname =
-      "{\"schema\":\"pidkiln.program/v1\",\"name\":\"  \",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
+  const char *bad = "{\"schema\":\"other\",\"name\":\"x\",\"steps\":[{\"target_c\":10,\"ramp_min\":"
+                    "1,\"hold_min\":0}]}";
+  const char *noname = "{\"schema\":\"pidkiln.program/"
+                       "v1\",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
+  const char *emptyname = "{\"schema\":\"pidkiln.program/v1\",\"name\":\"  "
+                          "\",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_TEMP,
                         PIDKiln_parse_program_json(hot, strlen(hot), 1350, NULL, &out));
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_JSON,
@@ -212,8 +213,8 @@ static void test_program_meta_from_json(void) {
   TEST_ASSERT_EQUAL_STRING("meta", name);
   TEST_ASSERT_EQUAL_STRING("hello", desc);
   const char *nodesc = "{\"name\":\"only\"}";
-  TEST_ASSERT_TRUE(PIDKiln_program_meta_from_json(nodesc, strlen(nodesc), name, sizeof(name),
-                                                  desc, sizeof(desc)));
+  TEST_ASSERT_TRUE(PIDKiln_program_meta_from_json(nodesc, strlen(nodesc), name, sizeof(name), desc,
+                                                  sizeof(desc)));
   TEST_ASSERT_EQUAL_STRING("only", name);
   TEST_ASSERT_EQUAL_STRING("", desc);
   TEST_ASSERT_FALSE(PIDKiln_program_meta_from_json("{", 1, name, sizeof(name), desc, sizeof(desc)));
