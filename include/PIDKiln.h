@@ -115,13 +115,13 @@ extern time_t Program_run_end;
 extern int Program_run_step;
 extern uint16_t Program_start_temp;
 extern uint8_t Program_error;
-extern byte TempA_errors, TempB_errors;
 
 typedef enum {
   PR_NONE,
   PR_READY,
   PR_RUNNING,
   PR_PAUSED,
+  PR_FAULT_HOLD,
   PR_ABORTED,
   PR_ENDED,
   PR_THRESHOLD,
@@ -130,12 +130,11 @@ typedef enum {
 extern PROGRAM_RUN_STATE Program_run_state;
 extern const char *Prog_Run_Names[];
 
+/* Abort / fault-hold reason codes (breaking renumber — no legacy slots). */
 typedef enum {
-  PR_ERR_FILE_LOAD,
-  PR_ERR_TOO_LONG_LINE,
-  PR_ERR_BAD_CHAR,
-  PR_ERR_TOO_HOT,
+  PR_ERR_NONE = 0,
   PR_ERR_TOO_COLD,
+  PR_ERR_TOO_HOT,
   PR_ERR_TOO_HOT_HOUSING,
   PR_ERR_MAX31A_NC,
   PR_ERR_MAX31A_INT_ERR,
@@ -145,10 +144,33 @@ typedef enum {
   PR_ERR_MAX31B_KPROBE,
   PR_ERR_USER_ABORT,
   PR_ERR_THERMAL_RUNAWAY,
+  PR_ERR_STUCK_HEAT,
   PR_ERR_end
 } PROGRAM_ERROR_STATE;
 extern const char *Prog_Error_Names[];
 const char *Program_error_name(uint8_t err);
+
+typedef enum {
+  PK_LANE_SAFETY = 0,
+  PK_LANE_RUN,
+  PK_LANE_OPS,
+  PK_LANE_BOOT
+} PkFaultLane;
+
+typedef enum {
+  PK_SEV_INFO = 0,
+  PK_SEV_WARN,
+  PK_SEV_ERROR,
+  PK_SEV_FATAL
+} PkFaultSev;
+
+typedef enum {
+  PK_STAGE_NONE = 0,
+  PK_STAGE_OBSERVE,
+  PK_STAGE_GRACE,
+  PK_STAGE_HOLD,
+  PK_STAGE_ABORT
+} PkFaultStage;
 
 #define MAX_FILENAME 48
 #define MAX_PROGNAME 20
@@ -206,7 +228,14 @@ typedef enum {
   PRF_MAX_HOUSING_TEMP,
   PRF_THERMAL_RUN,
   PRF_ALARM_TIMEOUT,
+  PRF_ALARM_ON_END,
   PRF_ERROR_GRACE_COUNT,
+  PRF_NC_GRACE_COUNT,
+  PRF_FAULT_HOLD_ENABLE,
+  PRF_FAULT_HOLD_TIMEOUT,
+  PRF_STUCK_HEAT_WATCH,
+  PRF_WIFI_RECONNECT,
+  PRF_SYSLOG_FAIL_DISABLE,
   PRF_DBG_SERIAL,
   PRF_DBG_LEVEL,
   PRF_DBG_SYSLOG,
@@ -319,8 +348,24 @@ void Program_recalculate_ETA(boolean dwell = false);
 void Program_calculate_steps(boolean prg_start = false);
 void SAFETY_Check();
 
+/* Fault bus */
+void pk_fault(uint8_t code, PkFaultLane lane, PkFaultSev sev, const char *detail = nullptr);
+void pk_fault_reset_run(void);
+void pk_fault_tick(void);
+void FAULT_Hold(uint8_t error);
+PkFaultStage pk_fault_stage(void);
+PkFaultLane pk_fault_lane(void);
+uint8_t pk_fault_soft_code(void);
+bool Kiln_HeatSpiOk(void);
+void Kiln_SetHeatSpiOk(bool ok);
+bool Kiln_ProgramTaskOk(void);
+void Kiln_SetProgramTaskOk(bool ok);
+void Kiln_HandleTcStatus(uint8_t channel, uint8_t status, const char *detail);
+void WiFi_Maintain(void);
+
 /* Heat / SSR */
 void Kiln_SetSSR(boolean on);
+boolean Kiln_SSRIsOn(void);
 void Enable_SSR();
 void Disable_SSR();
 void Kiln_SSR2_Set(boolean on);
@@ -345,7 +390,7 @@ void Setup_Energy();
 /* Prefs / time / net / http */
 void Setup_prefs(void);
 void Load_prefs();
-void Save_prefs();
+boolean Save_prefs();
 boolean Change_prefs_value(String item, String value);
 void Prefs_updated_hook();
 void Setup_start_date();
@@ -400,6 +445,8 @@ struct KilnTelemetry {
   uint8_t program_run_size;
   uint8_t program_run_state;
   uint8_t program_error;
+  uint8_t fault_stage;
+  uint8_t fault_lane;
   time_t program_run_start;
   time_t program_run_end;
 };

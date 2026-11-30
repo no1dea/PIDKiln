@@ -73,6 +73,7 @@ void Disable_WiFi() {}
 boolean Setup_WiFi() { return true; }
 boolean Restart_WiFi() { return true; }
 void Return_Current_IP(IPAddress &lip) { lip = IPAddress(0, 0, 0, 0); }
+void WiFi_Maintain(void) {}
 #endif
 
 #if !PK_FEATURE_HTTP

@@ -103,12 +103,28 @@ MAX_Housing_Temperature = 130
 # Keep in mind that PID algorithm may react slowly - so this value should be quite big (and also depends of your heating element power).
 Thermal_Runaway = 0
 
-# How long (seconds) should we keep ALARM_PIN high after program abort (something wrong has happen) - 0 = alarm disabled.
+# Seconds ALARM_PIN stays high after abort (0 = disabled). Clean end uses Alarm_On_End instead.
 Alarm_Timeout = 5
+Alarm_On_End = 0
 
-# How many thermocouple A and B errors combined, we can tolerate without aborting program.
-# If you have sporadic thermocouple read errors, you can increase this value. 
+# Per-sensor open/short (bit) faults tolerated before fault-hold/abort.
 MAX31855_Error_Grace_Count = 5
+
+# Per-sensor bus-dead (all-ones / NC) faults before abort. 0 = abort immediately.
+MAX31855_NC_Grace_Count = 0
+
+# Soft TC faults: SSR-off hold before abort (1/0). Timeout in seconds.
+Fault_Hold_Enable = 1
+Fault_Hold_Timeout = 60
+
+# Seconds of kiln temp rising +5C while SSR is commanded off → stuck-heat abort. 0 = off.
+Stuck_Heat_Watch = 0
+
+# Background STA reconnect when WiFi_Mode is client/fallback.
+WiFi_Reconnect = 1
+
+# Disable syslog after this many failed UDP sends in a row (0 = never).
+Syslog_Fail_Disable = 5
 
 # Digital GPIO pin map (0-39). Defaults match the documented wiring. SPI buses stay fixed.
 # Changes apply on reboot. Avoid assigning the same pin to two functions.

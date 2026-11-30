@@ -1,4 +1,12 @@
 1.6 (2026.11.30)
+- program-wide fault bus (PIDKiln_fault): lanes, stagger observe→grace→hold→abort, FAULT_Hold (SSR off)
+- rewrite abort taxonomy (drop unused parse codes; add stuck heat); no ordinal compat
+- safety prefs: Fault_Hold_*, NC grace, Stuck_Heat_Watch, Alarm_On_End, WiFi_Reconnect, Syslog_Fail_Disable; grace/alarm defaults 5
+- heat/housing TC policy via Kiln_HandleTcStatus; Max31855_IsHardFault helper
+- vars JSON / API / LCD expose error + fault_stage/lane; OTA returns HTTP errors on flash failure
+- lib adapters: prefs save/load, SoftAP, syslog fail-disable, SPI begin, program task create
+
+1.6 (2026.11.30)
 - in-tree MAX31855 driver (include/PIDKiln_max31855.h): single-SPI sample, fault classify/describe, bus-dead detect
 - drop Adafruit MAX31855 + BusIO deps; heat/housing map open→KPROBE, shorts/multi→INT_ERR, bus-dead→NC
 - Unity native suite test_max31855 for decode/fault/classify coverage

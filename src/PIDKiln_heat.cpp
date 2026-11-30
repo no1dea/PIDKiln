@@ -35,61 +35,27 @@ void Kiln_SetSSR(boolean on) {
     Disable_SSR();
 }
 
-static uint8_t Max31855A_AbortCode(Max31855Status st) {
-  switch (st) {
-  case MAX31855_STATUS_BUS_DEAD:
-    return PR_ERR_MAX31A_NC;
-  case MAX31855_STATUS_OPEN:
-    return PR_ERR_MAX31A_KPROBE;
-  default:
-    return PR_ERR_MAX31A_INT_ERR;
-  }
-}
-
-static void Handle_ThermocoupleA_Sample(const Max31855Sample &sample) {
-  Max31855Status st = Max31855_Classify(sample);
-  char fault_desc[48];
-  Max31855_FaultDescribe(sample.fault, fault_desc, sizeof(fault_desc));
-
-  if (st == MAX31855_STATUS_BUS_DEAD) {
-    DBG dbgLog(LOG_ERR,
-               "[HEAT] ThermocoupleA %s faults=%s raw=0x%08X cj=%.2f — abort NC\n",
-               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
-               sample.internal_c);
-    ABORT_Program(PR_ERR_MAX31A_NC);
-    return;
-  }
-
-  uint8_t grace = Prefs[PRF_ERROR_GRACE_COUNT].value.uint8;
-  if (TempA_errors < grace) {
-    TempA_errors++;
-    DBG dbgLog(LOG_ERR,
-               "[HEAT] ThermocoupleA %s faults=%s raw=0x%08X cj=%.2f grace %d of %d\n",
-               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
-               sample.internal_c, TempA_errors, grace);
-  } else {
-    DBG dbgLog(LOG_ERR,
-               "[HEAT] ThermocoupleA %s faults=%s raw=0x%08X cj=%.2f — abort\n",
-               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
-               sample.internal_c);
-    ABORT_Program(Max31855A_AbortCode(st));
-  }
-}
+boolean Kiln_SSRIsOn(void) { return SSR_On; }
 
 void Update_TemperatureA() {
   uint8_t cs = Prefs[PRF_PIN_MAXCS1].value.uint8;
   Max31855Sample sample = Max31855_Read(ESP32_SPI, cs, MAX31855_FAULT_ALL);
+  Max31855Status st = Max31855_Classify(sample);
 
-  if (!sample.ok) {
-    Handle_ThermocoupleA_Sample(sample);
+  if (st != MAX31855_STATUS_OK) {
+    char fault_desc[48];
+    Max31855_FaultDescribe(sample.fault, fault_desc, sizeof(fault_desc));
+    char detail[96];
+    snprintf(detail, sizeof(detail), "A %s faults=%s raw=0x%08X cj=%.2f",
+             Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
+             sample.internal_c);
+    Kiln_HandleTcStatus(0, (uint8_t)st, detail);
     return;
   }
 
   int_temp = (int_temp + sample.internal_c) / 2;
   kiln_temp = (kiln_temp * 0.9 + sample.tc_c * 0.1);
-
-  if (TempA_errors > 0)
-    TempA_errors--;
+  Kiln_HandleTcStatus(0, (uint8_t)MAX31855_STATUS_OK, nullptr);
 }
 
 void Setup_Heat() {
@@ -98,7 +64,10 @@ void Setup_Heat() {
   pinMode(ssr, OUTPUT);
   Max31855_Begin(cs);
   SSR_On = false;
-  ESP32_SPI->begin(14, 12, 13);
+  bool ok = ESP32_SPI->begin(14, 12, 13);
+  Kiln_SetHeatSpiOk(ok);
+  if (!ok)
+    pk_fault(PR_ERR_MAX31A_NC, PK_LANE_BOOT, PK_SEV_ERROR, "HSPI begin failed");
 }
 
 void Setup_Addons() {
@@ -110,5 +79,4 @@ void Setup_Addons() {
   Setup_Energy();
 }
 
-/* Shared SPI for optional housing TC */
 SPIClass *Kiln_Get_MAX_SPI() { return ESP32_SPI; }

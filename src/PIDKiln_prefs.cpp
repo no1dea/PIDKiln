@@ -61,29 +61,32 @@ boolean Change_prefs_value(String item, String value){
 
 // Save prefs to file
 //
-void Save_prefs(){
+boolean Save_prefs(){
 File prf;
 
   DBG dbgLog(LOG_INFO,"[PREFS] Writing prefs to file\n");
-  if(prf=LittleFS.open(PREFS_FILE,"w")){
-    for(uint16_t a=1; a<PRF_end; a++){
-      if(Prefs[a].type==STRING){
-        prf.printf("%s = %s\n",PrefsName[a],Prefs[a].value.str);
-      }else if(Prefs[a].type==UINT8){
-        prf.printf("%s = %d\n",PrefsName[a],Prefs[a].value.uint8);
-      }else if(Prefs[a].type==UINT16){
-        prf.printf("%s = %d\n",PrefsName[a],Prefs[a].value.uint16);
-      }else if(Prefs[a].type==INT16){
-        prf.printf("%s = %d\n",PrefsName[a],Prefs[a].value.int16);
-      }else if(Prefs[a].type==INT32){
-        prf.printf("%s = %d\n",PrefsName[a],Prefs[a].value.int32);
-      }else if(Prefs[a].type==VFLOAT){
-        prf.printf("%s = %.2f\n",PrefsName[a],Prefs[a].value.vfloat);
-      }
-    }
-    prf.flush();
-    prf.close();
+  if(!(prf=LittleFS.open(PREFS_FILE,"w"))){
+    pk_fault(PR_ERR_NONE, PK_LANE_RUN, PK_SEV_ERROR, "prefs save open failed");
+    return false;
   }
+  for(uint16_t a=1; a<PRF_end; a++){
+    if(Prefs[a].type==STRING){
+      prf.printf("%s = %s\n",PrefsName[a],Prefs[a].value.str);
+    }else if(Prefs[a].type==UINT8){
+      prf.printf("%s = %d\n",PrefsName[a],Prefs[a].value.uint8);
+    }else if(Prefs[a].type==UINT16){
+      prf.printf("%s = %d\n",PrefsName[a],Prefs[a].value.uint16);
+    }else if(Prefs[a].type==INT16){
+      prf.printf("%s = %d\n",PrefsName[a],Prefs[a].value.int16);
+    }else if(Prefs[a].type==INT32){
+      prf.printf("%s = %d\n",PrefsName[a],Prefs[a].value.int32);
+    }else if(Prefs[a].type==VFLOAT){
+      prf.printf("%s = %.2f\n",PrefsName[a],Prefs[a].value.vfloat);
+    }
+  }
+  prf.flush();
+  prf.close();
+  return true;
 }
 
 
@@ -95,40 +98,42 @@ String line;
 char item[64], value[192];
 
   DBG dbgLog(LOG_INFO,"[PREFS] Loading prefs from file\n");
-  if(prf=LittleFS.open(PREFS_FILE,"r"))
-    while(prf.available()){
-      line=prf.readStringUntil('\n');
-      line.trim();
-      if(!line.length()) continue;         // empty line - skip it
-      if(line.startsWith("#")) continue;   // skip every comment line
-      {
-        int cpos=PIDKiln_inline_comment_pos(line.c_str());
-        if(cpos>=0){
-          line=line.substring(0,(unsigned)cpos);
-          line.trim();
-        }
+  if(!(prf=LittleFS.open(PREFS_FILE,"r"))){
+    pk_fault(PR_ERR_NONE, PK_LANE_BOOT, PK_SEV_WARN, "prefs file missing — using defaults");
+    return;
+  }
+  while(prf.available()){
+    line=prf.readStringUntil('\n');
+    line.trim();
+    if(!line.length()) continue;
+    if(line.startsWith("#")) continue;
+    {
+      int cpos=PIDKiln_inline_comment_pos(line.c_str());
+      if(cpos>=0){
+        line=line.substring(0,(unsigned)cpos);
+        line.trim();
       }
-      if(!PIDKiln_prefs_split_kv(line.c_str(), item, sizeof(item), value, sizeof(value)))
-        continue;
-      /* Allow empty values so conf can clear passwords / optional fields. */
-      if(item[0])
-        Change_prefs_value(String(item), String(value));
     }
+    if(!PIDKiln_prefs_split_kv(line.c_str(), item, sizeof(item), value, sizeof(value)))
+      continue;
+    if(item[0])
+      Change_prefs_value(String(item), String(value));
+  }
+  prf.close();
 
-    // For debugging only — never print secrets (WiFi/auth passwords)
-    DBG dbgLog(LOG_DEBUG,"[PREFS] -=-=-= PREFS DISPLAY =-=-=-\n");
-    for(uint16_t a=0; a<PRF_end; a++){
-      if(Prefs[a].type==STRING){
-        const bool secret = (a == PRF_WIFI_PASS || a == PRF_WIFI_AP_PASS || a == PRF_AUTH_PASS);
-        DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%s'\t%d\n",a,PrefsName[a],
-                   secret ? (Prefs[a].value.str && Prefs[a].value.str[0] ? "(set)" : "(empty)")
-                          : Prefs[a].value.str,(int)Prefs[a].type);
-      }
-      if(Prefs[a].type==UINT8) DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%d'\t%d\n",a,PrefsName[a],Prefs[a].value.uint8,(int)Prefs[a].type);
-      if(Prefs[a].type==UINT16) DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%d'\t%d\n",a,PrefsName[a],Prefs[a].value.uint16,(int)Prefs[a].type);
-      if(Prefs[a].type==INT16) DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%d'\t%d\n",a,PrefsName[a],Prefs[a].value.int16,(int)Prefs[a].type);
-      if(Prefs[a].type==INT32) DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%d'\t%d\n",a,PrefsName[a],Prefs[a].value.int32,(int)Prefs[a].type);
+  DBG dbgLog(LOG_DEBUG,"[PREFS] -=-=-= PREFS DISPLAY =-=-=-\n");
+  for(uint16_t a=0; a<PRF_end; a++){
+    if(Prefs[a].type==STRING){
+      const bool secret = (a == PRF_WIFI_PASS || a == PRF_WIFI_AP_PASS || a == PRF_AUTH_PASS);
+      DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%s'\t%d\n",a,PrefsName[a],
+                 secret ? (Prefs[a].value.str && Prefs[a].value.str[0] ? "(set)" : "(empty)")
+                        : Prefs[a].value.str,(int)Prefs[a].type);
     }
+    if(Prefs[a].type==UINT8) DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%d'\t%d\n",a,PrefsName[a],Prefs[a].value.uint8,(int)Prefs[a].type);
+    if(Prefs[a].type==UINT16) DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%d'\t%d\n",a,PrefsName[a],Prefs[a].value.uint16,(int)Prefs[a].type);
+    if(Prefs[a].type==INT16) DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%d'\t%d\n",a,PrefsName[a],Prefs[a].value.int16,(int)Prefs[a].type);
+    if(Prefs[a].type==INT32) DBG dbgLog(LOG_DEBUG,"[PREFS] %d) '%s' = '%d'\t%d\n",a,PrefsName[a],Prefs[a].value.int32,(int)Prefs[a].type);
+  }
 }
 
 
@@ -274,11 +279,39 @@ char tmp[30];
         break;
       case PRF_ALARM_TIMEOUT:
         Prefs[PRF_ALARM_TIMEOUT].type=UINT16;
-        Prefs[PRF_ALARM_TIMEOUT].value.uint16=0;
+        Prefs[PRF_ALARM_TIMEOUT].value.uint16=5;
+        break;
+      case PRF_ALARM_ON_END:
+        Prefs[PRF_ALARM_ON_END].type=UINT8;
+        Prefs[PRF_ALARM_ON_END].value.uint8=0;
         break;
       case PRF_ERROR_GRACE_COUNT:
         Prefs[PRF_ERROR_GRACE_COUNT].type=UINT8;
-        Prefs[PRF_ERROR_GRACE_COUNT].value.uint8=0;
+        Prefs[PRF_ERROR_GRACE_COUNT].value.uint8=5;
+        break;
+      case PRF_NC_GRACE_COUNT:
+        Prefs[PRF_NC_GRACE_COUNT].type=UINT8;
+        Prefs[PRF_NC_GRACE_COUNT].value.uint8=0;
+        break;
+      case PRF_FAULT_HOLD_ENABLE:
+        Prefs[PRF_FAULT_HOLD_ENABLE].type=UINT8;
+        Prefs[PRF_FAULT_HOLD_ENABLE].value.uint8=1;
+        break;
+      case PRF_FAULT_HOLD_TIMEOUT:
+        Prefs[PRF_FAULT_HOLD_TIMEOUT].type=UINT16;
+        Prefs[PRF_FAULT_HOLD_TIMEOUT].value.uint16=60;
+        break;
+      case PRF_STUCK_HEAT_WATCH:
+        Prefs[PRF_STUCK_HEAT_WATCH].type=UINT16;
+        Prefs[PRF_STUCK_HEAT_WATCH].value.uint16=0;
+        break;
+      case PRF_WIFI_RECONNECT:
+        Prefs[PRF_WIFI_RECONNECT].type=UINT8;
+        Prefs[PRF_WIFI_RECONNECT].value.uint8=1;
+        break;
+      case PRF_SYSLOG_FAIL_DISABLE:
+        Prefs[PRF_SYSLOG_FAIL_DISABLE].type=UINT8;
+        Prefs[PRF_SYSLOG_FAIL_DISABLE].value.uint8=5;
         break;
 
       case PRF_DBG_SERIAL:

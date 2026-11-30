@@ -70,7 +70,18 @@ String Preferences_parser(const String& var){
  else if(var=="MAX_Temperature") return String(Prefs[PRF_MAX_TEMP].value.uint16);
  else if(var=="MAX_Housing_Temperature") return String(Prefs[PRF_MAX_HOUSING_TEMP].value.uint16);
  else if(var=="Alarm_Timeout") return String(Prefs[PRF_ALARM_TIMEOUT].value.uint16);
+ else if(var=="Alarm_On_End0" && Prefs[PRF_ALARM_ON_END].value.uint8==0) return "checked";
+ else if(var=="Alarm_On_End1" && Prefs[PRF_ALARM_ON_END].value.uint8==1) return "checked";
+ else if(var=="Thermal_Runaway") return String(Prefs[PRF_THERMAL_RUN].value.uint16);
  else if(var=="MAX31855_Error_Grace_Count") return String(Prefs[PRF_ERROR_GRACE_COUNT].value.uint8);
+ else if(var=="MAX31855_NC_Grace_Count") return String(Prefs[PRF_NC_GRACE_COUNT].value.uint8);
+ else if(var=="Fault_Hold_Enable0" && Prefs[PRF_FAULT_HOLD_ENABLE].value.uint8==0) return "checked";
+ else if(var=="Fault_Hold_Enable1" && Prefs[PRF_FAULT_HOLD_ENABLE].value.uint8==1) return "checked";
+ else if(var=="Fault_Hold_Timeout") return String(Prefs[PRF_FAULT_HOLD_TIMEOUT].value.uint16);
+ else if(var=="Stuck_Heat_Watch") return String(Prefs[PRF_STUCK_HEAT_WATCH].value.uint16);
+ else if(var=="WiFi_Reconnect0" && Prefs[PRF_WIFI_RECONNECT].value.uint8==0) return "checked";
+ else if(var=="WiFi_Reconnect1" && Prefs[PRF_WIFI_RECONNECT].value.uint8==1) return "checked";
+ else if(var=="Syslog_Fail_Disable") return String(Prefs[PRF_SYSLOG_FAIL_DISABLE].value.uint8);
 
  else if(var=="PID_Window") return String(Prefs[PRF_PID_WINDOW].value.uint16);
  else if(var=="PID_Kp") return String(Prefs[PRF_PID_KP].value.vfloat);
@@ -738,10 +749,10 @@ int params = request->params();
         else START_Program();
       }else if(p->name().equalsIgnoreCase("prog_pause") && Program_run_state==PR_RUNNING){
         PAUSE_Program();
-      }else if(p->name().equalsIgnoreCase("prog_end") && (Program_run_state==PR_RUNNING || Program_run_state==PR_PAUSED)){
+      }else if(p->name().equalsIgnoreCase("prog_end") && (Program_run_state==PR_RUNNING || Program_run_state==PR_PAUSED || Program_run_state==PR_THRESHOLD || Program_run_state==PR_FAULT_HOLD)){
         END_Program();
       }else if(p->name().equalsIgnoreCase("prog_abort")){
-        ABORT_Program(PR_ERR_USER_ABORT);
+        ABORT_Program(PR_ERR_USER_ABORT); /* also valid from FAULT_HOLD */
       }
     }
   }
@@ -801,6 +812,11 @@ static void handleVarsJson(AsyncWebServerRequest *request) {
            telem.program_run_size, label);
   json_copy_escaped(step_buf, sizeof(step_buf), step_raw);
 
+  uint8_t show_err = telem.program_error ? telem.program_error : pk_fault_soft_code();
+  char err_name[48];
+  json_copy_escaped(err_name, sizeof(err_name),
+                    show_err ? Program_error_name(show_err) : "");
+
   if (CSVFile && CSVFile.path()) {
     strncpy(log_raw, CSVFile.path(), sizeof(log_raw) - 1);
     log_raw[sizeof(log_raw) - 1] = '\0';
@@ -809,10 +825,11 @@ static void handleVarsJson(AsyncWebServerRequest *request) {
 
   double heat_pct = PIDKiln_heat_percent(telem.pid_out, telem.pid_window, PID_WINDOW_DIVIDER);
 
-  char body[768];
+  char body[896];
   snprintf(
       body, sizeof(body),
-      "{\"program_status\":%u,\"log_file\":\"%s\",\"pidkiln\":["
+      "{\"program_status\":%u,\"program_error\":%u,\"error_name\":\"%s\","
+      "\"fault_stage\":%u,\"fault_lane\":%u,\"log_file\":\"%s\",\"pidkiln\":["
       "{\"html_id\":\"#kiln_temp\",\"value\":\"%.2f\"},"
       "{\"html_id\":\"#set_temp\",\"value\":\"%.2f\"},"
       "{\"html_id\":\"#env_temp\",\"value\":\"%.2f\"},"
@@ -822,11 +839,14 @@ static void handleVarsJson(AsyncWebServerRequest *request) {
       "{\"html_id\":\"#curr_time\",\"value\":\"%s\"},"
       "{\"html_id\":\"#heat_time\",\"value\":\"%.2f\"},"
       "{\"html_id\":\"#temp_change\",\"value\":\"%.3f\"},"
-      "{\"html_id\":\"#step\",\"value\":\"%s\"}"
+      "{\"html_id\":\"#step\",\"value\":\"%s\"},"
+      "{\"html_id\":\"#prog_error\",\"value\":\"%s\"}"
       "]}",
-      (unsigned)telem.program_run_state, log_path, telem.kiln_temp, telem.set_temp,
-      telem.int_temp, telem.case_temp, prog_start, prog_end, curr_time, heat_pct,
-      (double)telem.temp_incr, step_buf);
+      (unsigned)telem.program_run_state, (unsigned)show_err, err_name,
+      (unsigned)telem.fault_stage, (unsigned)telem.fault_lane, log_path,
+      telem.kiln_temp, telem.set_temp, telem.int_temp, telem.case_temp, prog_start,
+      prog_end, curr_time, heat_pct, (double)telem.temp_incr, step_buf,
+      err_name);
 
   AsyncWebServerResponse *r =
       request->beginResponse(200, "application/json; charset=utf-8", body);

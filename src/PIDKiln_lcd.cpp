@@ -294,6 +294,10 @@ struct tm timeinfo,*tmm;
       cnt=0;
     }
     cnt++;
+  }else if(Program_run_state==PR_ABORTED || Program_run_state==PR_FAULT_HOLD){
+    uint8_t err = Program_error ? Program_error : pk_fault_soft_code();
+    snprintf(msg, sizeof(msg),"%s: %s", Prog_Run_Names[Program_run_state],
+             err ? Program_error_name(err) : "");
   }else snprintf(msg, sizeof(msg),"%s",Prog_Run_Names[Program_run_state]);
   y+=chh;
   u8g2.drawStr(x+1,y,msg);

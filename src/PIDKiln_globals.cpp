@@ -48,19 +48,16 @@ time_t Program_run_end = 0;
 int Program_run_step = -1;
 uint16_t Program_start_temp = 0;
 uint8_t Program_error = 0;
-byte TempA_errors = 0, TempB_errors = 0;
 
 PROGRAM_RUN_STATE Program_run_state = PR_NONE;
 const char *Prog_Run_Names[] = {
-  "unknown", "Ready", "Running", "Paused", "Aborted", "Ended", "Waiting"
+  "unknown", "Ready", "Running", "Paused", "Fault hold", "Aborted", "Ended", "Waiting"
 };
 
 const char *Prog_Error_Names[] = {
-  "file load failed",
-  "line too long",
-  "bad character",
-  "kiln too hot",
+  "none",
   "kiln too cold",
+  "kiln too hot",
   "housing too hot",
   "thermocouple A not connected",
   "thermocouple A internal error",
@@ -70,6 +67,7 @@ const char *Prog_Error_Names[] = {
   "thermocouple B probe fault",
   "user abort",
   "thermal runaway",
+  "stuck heat",
 };
 
 const char *Program_error_name(uint8_t err) {
@@ -92,7 +90,9 @@ const char *PrefsName[] = {
   "NTP_Server1", "NTP_Server2", "NTP_Server3", "GMT_Offset_sec", "Daylight_Offset_sec",
   "Initial_Date", "Initial_Time", "PID_Window", "PID_Kp", "PID_Ki", "PID_Kd", "PID_POE",
   "PID_Temp_Threshold", "RUN_Window", "RUN_Limit", "MIN_Temperature", "MAX_Temperature",
-  "MAX_Housing_Temperature", "Thermal_Runaway", "Alarm_Timeout", "MAX31855_Error_Grace_Count",
+  "MAX_Housing_Temperature", "Thermal_Runaway", "Alarm_Timeout", "Alarm_On_End",
+  "MAX31855_Error_Grace_Count", "MAX31855_NC_Grace_Count", "Fault_Hold_Enable",
+  "Fault_Hold_Timeout", "Stuck_Heat_Watch", "WiFi_Reconnect", "Syslog_Fail_Disable",
   "DBG_Serial", "DBG_Level", "DBG_Syslog", "DBG_Syslog_Srv", "DBG_Syslog_Port",
   "Pin_SSR1", "Pin_MAXCS1", "Pin_EMR", "Pin_SSR2", "Pin_MAXCS2", "Pin_Energy", "Pin_Alarm",
   "Pin_EncA", "Pin_EncB", "Pin_EncBtn",
@@ -103,7 +103,7 @@ struct PrefsStruct Prefs[PRF_end];
 File CSVFile, LOGFile;
 
 const char *PVer = "PIDKiln v1.6";
-const char *PDate = "2026.11.17";
+const char *PDate = "2026.11.30";
 
 #if PK_FEATURE_SYSLOG
 WiFiUDP udpClient;
@@ -129,6 +129,8 @@ void Kiln_PublishTelemetry() {
   s_telem.program_run_size = Program_run_size;
   s_telem.program_run_state = (uint8_t)Program_run_state;
   s_telem.program_error = Program_error;
+  s_telem.fault_stage = (uint8_t)pk_fault_stage();
+  s_telem.fault_lane = (uint8_t)pk_fault_lane();
   s_telem.program_run_start = Program_run_start;
   s_telem.program_run_end = Program_run_end;
   portEXIT_CRITICAL(&s_telem_mux);

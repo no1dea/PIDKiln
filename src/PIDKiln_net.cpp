@@ -69,8 +69,31 @@ boolean Start_WiFi_AP(){
   }
 
   DBG dbgLog(LOG_INFO,"[NET] Creating WiFi Access Point (AP)%s\n", ap_name);
-  WiFi.softAP(ap_name, ap_pass, 8);
+  if (!WiFi.softAP(ap_name, ap_pass, 8)) {
+    pk_fault(PR_ERR_NONE, PK_LANE_OPS, PK_SEV_ERROR, "softAP failed");
+    return 1;
+  }
   return 0;
+}
+
+void WiFi_Maintain(void) {
+  if (!Prefs[PRF_WIFI_RECONNECT].value.uint8)
+    return;
+  uint8_t mode = Prefs[PRF_WIFI_MODE].value.uint8;
+  if (mode != 1 && mode != 2)
+    return;
+  if (WiFi.getMode() != WIFI_STA)
+    return;
+  if (WiFi.status() == WL_CONNECTED)
+    return;
+  static time_t last_try = 0;
+  time_t now = time(NULL);
+  if (last_try && now != (time_t)-1 && (now - last_try) < 30)
+    return;
+  last_try = now;
+  pk_fault(PR_ERR_NONE, PK_LANE_OPS, PK_SEV_WARN, "STA reconnect attempt");
+  WiFi.disconnect(false);
+  WiFi.begin(Prefs[PRF_WIFI_SSID].value.str, Prefs[PRF_WIFI_PASS].value.str);
 }
 
 

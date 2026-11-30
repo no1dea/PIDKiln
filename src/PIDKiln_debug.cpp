@@ -81,7 +81,18 @@ void dbgLog(uint16_t pri, const char *fmt, ...) {
     size_t body_len = strlen(message);
     if (body_len > 0 && message[body_len - 1] == '\n')
       message[body_len - 1] = '\0';
-    syslog.log(pri, message);
+    static uint8_t syslog_fails = 0;
+    if (!syslog.log(pri, message)) {
+      uint8_t lim = Prefs[PRF_SYSLOG_FAIL_DISABLE].value.uint8;
+      if (lim && ++syslog_fails >= lim) {
+        Prefs[PRF_DBG_SYSLOG].value.uint8 = 0;
+        syslog_fails = 0;
+        if (Prefs[PRF_DBG_SERIAL].value.uint8)
+          Serial.print("WARN  syslog disabled after repeated send failures\n");
+      }
+    } else {
+      syslog_fails = 0;
+    }
   }
 #endif
 }

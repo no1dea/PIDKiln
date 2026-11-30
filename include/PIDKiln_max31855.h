@@ -114,6 +114,11 @@ static inline Max31855Status Max31855_ClassifyRaw(uint32_t raw,
   return Max31855_Classify(Max31855_Decode(raw, fault_mask));
 }
 
+/* Bus-dead is the only hard (non-graceable by default) classify status. */
+static inline bool Max31855_IsHardFault(Max31855Status st) {
+  return st == MAX31855_STATUS_BUS_DEAD;
+}
+
 static inline const char *Max31855_StatusName(Max31855Status st) {
   switch (st) {
   case MAX31855_STATUS_OK:

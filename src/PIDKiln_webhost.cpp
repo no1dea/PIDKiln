@@ -32,7 +32,7 @@ void WebHost_Begin() {
   });
   s_server.begin();
   s_begun = true;
-  DBG dbgLog(LOG_INFO, "[WEBHOST] AsyncWebServer started on :80\n");
+  pk_fault(PR_ERR_NONE, PK_LANE_OPS, PK_SEV_INFO, "AsyncWebServer began on :80");
 }
 
 void WebHost_End() {

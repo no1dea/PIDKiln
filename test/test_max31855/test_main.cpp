@@ -195,6 +195,15 @@ static void test_status_names_stable(void) {
   TEST_ASSERT_EQUAL_STRING("bus_dead", Max31855_StatusName(MAX31855_STATUS_BUS_DEAD));
 }
 
+static void test_is_hard_fault(void) {
+  TEST_ASSERT_TRUE(Max31855_IsHardFault(MAX31855_STATUS_BUS_DEAD));
+  TEST_ASSERT_FALSE(Max31855_IsHardFault(MAX31855_STATUS_OK));
+  TEST_ASSERT_FALSE(Max31855_IsHardFault(MAX31855_STATUS_OPEN));
+  TEST_ASSERT_FALSE(Max31855_IsHardFault(MAX31855_STATUS_SHORT_GND));
+  TEST_ASSERT_FALSE(Max31855_IsHardFault(MAX31855_STATUS_SHORT_VCC));
+  TEST_ASSERT_FALSE(Max31855_IsHardFault(MAX31855_STATUS_FAULT_MULTI));
+}
+
 static void test_unconnected_style_open(void) {
   /* Datasheet-ish: TC field often all-ones when open; OPEN bit set */
   uint32_t raw = Max31855_Pack(0x3FFF, 0, MAX31855_FAULT_OPEN);
@@ -223,6 +232,7 @@ int main(int argc, char **argv) {
   RUN_TEST(test_all_zero_is_ok_not_bus_dead);
   RUN_TEST(test_fault_describe_single_and_multi);
   RUN_TEST(test_status_names_stable);
+  RUN_TEST(test_is_hard_fault);
   RUN_TEST(test_unconnected_style_open);
   return UNITY_END();
 }

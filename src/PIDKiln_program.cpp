@@ -309,20 +309,22 @@ void END_Program(){
   set_temp=0;
   pid_out=0;
   Program_run_step=-1;
+  if (Prefs[PRF_ALARM_ON_END].value.uint8 && Program_error == PR_ERR_NONE)
+    START_Alarm();
 }
 
 
-// Abort program if something goes wrong - this has no real meaning now - perhaps later...
+// Abort program — Stage 3 terminal (also from FAULT_HOLD).
 //
 void ABORT_Program(uint8_t error){
 
-  if(Program_run_state==PR_RUNNING || Program_run_state==PR_PAUSED || Program_run_state==PR_THRESHOLD){
+  if(Program_run_state==PR_RUNNING || Program_run_state==PR_PAUSED ||
+     Program_run_state==PR_THRESHOLD || Program_run_state==PR_FAULT_HOLD){
     Program_error=error;
     DBG dbgLog(LOG_ERR,"[PRG] Abort: %s (%u)\n", Program_error_name(Program_error),
                (unsigned)Program_error);
     END_Program();
     Program_run_state=PR_ABORTED;
-    //Program_run_start=0;
     START_Alarm();
   }
 }
@@ -422,14 +424,24 @@ static uint16_t cnt1=1;
 //
 void START_Program(){
 
-  if(Program_run_state==PR_NONE || Program_run_state==PR_PAUSED) return; // check if program is ready (we can start also from ended,failed etc,) and not paused
-  
+  if(Program_run_state==PR_NONE || Program_run_state==PR_PAUSED ||
+     Program_run_state==PR_FAULT_HOLD) return;
+
+  if (!Kiln_HeatSpiOk()) {
+    pk_fault(PR_ERR_MAX31A_NC, PK_LANE_BOOT, PK_SEV_ERROR, "refuse start — heat SPI down");
+    return;
+  }
+  if (!Kiln_ProgramTaskOk()) {
+    pk_fault(PR_ERR_NONE, PK_LANE_BOOT, PK_SEV_ERROR, "refuse start — program task missing");
+    return;
+  }
+
   DBG dbgLog(LOG_INFO,"[PRG] Starting new program!\n");
   Program_run_state=PR_RUNNING;
   Program_start_temp=kiln_temp;
   Energy_Usage=0;
-  Program_error=0;
-  TempA_errors=TempB_errors=0;  // Reset temperature errors
+  Program_error=PR_ERR_NONE;
+  pk_fault_reset_run();
 
   /* Rate-authored step 0: resolve togo from live kiln temperature. */
   if(Program_run && Program_run_size && Program_run_rate_c_per_h && Program_run_rate_c_per_h[0]){
@@ -467,23 +479,22 @@ void SAFETY_Check(){
   static boolean runaway_watch=false;
   static time_t runaway_start=0;
   static double runaway_temp0=0;
+  static boolean stuck_watch=false;
+  static time_t stuck_start=0;
+  static double stuck_temp0=0;
 
   if(PIDKiln_temp_below_min(kiln_temp, Prefs[PRF_MIN_TEMP].value.uint8)){
-    DBG dbgLog(LOG_ERR,"[PRG] Safety check failed - MIN temperature < %d\n",Prefs[PRF_MIN_TEMP].value.uint8);
-    ABORT_Program(PR_ERR_TOO_COLD);
+    pk_fault(PR_ERR_TOO_COLD, PK_LANE_SAFETY, PK_SEV_FATAL, "MIN temperature");
   }else if(PIDKiln_temp_above_max(kiln_temp, Prefs[PRF_MAX_TEMP].value.uint16)){
-    DBG dbgLog(LOG_ERR,"[PRG] Safety check failed - MAX temperature > %d\n",Prefs[PRF_MAX_TEMP].value.uint16);
-    ABORT_Program(PR_ERR_TOO_HOT);  
+    pk_fault(PR_ERR_TOO_HOT, PK_LANE_SAFETY, PK_SEV_FATAL, "MAX temperature");
   }
 #if PK_FEATURE_HOUSING_TC
   if(PIDKiln_housing_above_max(case_temp, Prefs[PRF_MAX_HOUSING_TEMP].value.uint16)){
-    DBG dbgLog(LOG_ERR,"[PRG] Safety check failed - MAX housing temperature > %d\n",Prefs[PRF_MAX_HOUSING_TEMP].value.uint16);
-    ABORT_Program(PR_ERR_TOO_HOT_HOUSING);
+    pk_fault(PR_ERR_TOO_HOT_HOUSING, PK_LANE_SAFETY, PK_SEV_FATAL, "MAX housing temperature");
   }
 #endif
 
-  // Thermal runaway: while ramping up and setpoint is 5C+ above kiln temp, require +5C rise within N minutes.
-  // Pref units are minutes; 0 disables. Matches data/etc/pidkiln.conf comments.
+  /* Fail-to-heat: setpoint 5C+ above kiln, require +5C rise within N minutes (0=off). */
   uint16_t run_win=Prefs[PRF_THERMAL_RUN].value.uint16;
   boolean heating_up=PIDKiln_thermal_runaway_heating(temp_incr, set_temp, kiln_temp);
   if(!run_win || Program_run_state!=PR_RUNNING || !heating_up){
@@ -492,14 +503,31 @@ void SAFETY_Check(){
     runaway_watch=true;
     runaway_start=time(NULL);
     runaway_temp0=kiln_temp;
-    DBG dbgLog(LOG_INFO,"[PRG] Thermal runaway watch start at %.1fC window=%umin\n",runaway_temp0,run_win);
+    pk_fault(PR_ERR_NONE, PK_LANE_SAFETY, PK_SEV_INFO, "thermal runaway watch start");
   }else if(kiln_temp>=runaway_temp0+5.0){
     runaway_start=time(NULL);
     runaway_temp0=kiln_temp;
   }else if((time(NULL)-runaway_start)>=(time_t)run_win*60){
-    DBG dbgLog(LOG_ERR,"[PRG] Safety check failed - thermal runaway (no +5C in %umin from %.1fC)\n",run_win,runaway_temp0);
     runaway_watch=false;
-    ABORT_Program(PR_ERR_THERMAL_RUNAWAY);
+    pk_fault(PR_ERR_THERMAL_RUNAWAY, PK_LANE_SAFETY, PK_SEV_FATAL, "no +5C in window");
+  }
+
+  /* Stuck heat: temp rises while SSR commanded off (0=off). Pref units are seconds. */
+  uint16_t stuck_win=Prefs[PRF_STUCK_HEAT_WATCH].value.uint16;
+  boolean active=Program_run_state==PR_RUNNING || Program_run_state==PR_PAUSED ||
+                 Program_run_state==PR_THRESHOLD || Program_run_state==PR_FAULT_HOLD;
+  if(!stuck_win || !active || Kiln_SSRIsOn()){
+    stuck_watch=false;
+  }else if(!stuck_watch){
+    stuck_watch=true;
+    stuck_start=time(NULL);
+    stuck_temp0=kiln_temp;
+  }else if(kiln_temp < stuck_temp0 + 5.0){
+    stuck_start=time(NULL);
+    stuck_temp0=kiln_temp;
+  }else if((time(NULL)-stuck_start)>=(time_t)stuck_win){
+    stuck_watch=false;
+    pk_fault(PR_ERR_STUCK_HEAT, PK_LANE_SAFETY, PK_SEV_FATAL, "temp rising with SSR off");
   }
 }
 
@@ -527,6 +555,12 @@ uint32_t now;
         if(ALARM_countdown<=1) STOP_Alarm();
         ALARM_countdown--;
       }
+
+      pk_fault_tick();
+#if PK_FEATURE_WIFI
+      if (cnt1 == 0)
+        WiFi_Maintain();
+#endif
 
       // Do slow stuff every 10th second - cnt1=[0..9]
       //
@@ -559,16 +593,20 @@ uint32_t now;
 #endif
           DBG dbgLog(LOG_DEBUG,"[PRG] Pid_out RAW:%.2f Pid_out:%.2f Now-window:%d WindowSize:%d Prg_state:%d\n",pid_out,pid_out*PID_WINDOW_DIVIDER,(now - windowStartTime), Prefs[PRF_PID_WINDOW].value.uint16, (byte)Program_run_state);
         }
-       }
+      } else if (Program_run_state == PR_FAULT_HOLD && cnt1 == 6) {
+        SAFETY_Check();
+      }
     }
 
-    // Do the PID stuff
+    // Do the PID stuff — never heat during FAULT_HOLD
     if(Program_run_state==PR_RUNNING || Program_run_state==PR_PAUSED || Program_run_state==PR_THRESHOLD){
       KilnPID.Compute();
 
       uint16_t win = Prefs[PRF_PID_WINDOW].value.uint16;
       windowStartTime = PIDKiln_window_advance(windowStartTime, now, win);
       Kiln_SetSSR(PIDKiln_ssr_on(pid_out, win, windowStartTime, now, PID_WINDOW_DIVIDER) ? true : false);
+    } else if (Program_run_state == PR_FAULT_HOLD) {
+      Kiln_SetSSR(false);
     }
     //yield();
     vTaskDelay(10); // This should enable to run other tasks on this core
@@ -596,12 +634,14 @@ void Program_Setup(){
   timerAlarm(timer, 1000000, true, 0);
 
 
-  xTaskCreatePinnedToCore(
+  BaseType_t created = xTaskCreatePinnedToCore(
               Program_Loop,    /* Task function. */
               "Program_loop",  /* String with name of task. */
               8192,            /* Stack size in bytes. */
               NULL,            /* Parameter passed as input of the task */
               1,               /* Priority of the task. */
               NULL,0);         /* Task handle. */
-                    
+  Kiln_SetProgramTaskOk(created == pdPASS);
+  if (created != pdPASS)
+    pk_fault(PR_ERR_NONE, PK_LANE_BOOT, PK_SEV_ERROR, "Program_Loop task create failed");
 }

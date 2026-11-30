@@ -118,11 +118,9 @@
     };
 
     xhr.onerror = function () {
-      // Connection often drops when the ESP reboots mid-response after a successful flash.
-      setProgress(100, "Connection lost — device may be rebooting. Redirecting in about 20 seconds…");
-      setTimeout(function () {
-        window.location.href = "/about.html";
-      }, 20000);
+      setBusy(false);
+      setProgress(0, "Network error during upload. If the device rebooted, open About; otherwise try again.");
+      bar.style.width = "0%";
     };
 
     xhr.send(body);

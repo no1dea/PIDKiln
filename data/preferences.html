@@ -279,18 +279,78 @@
      </div>
      <div class="row">
       <div class="col-25">
-	<label for="Alarm_Timeout">Alarm timeout</label>
+	<label for="Thermal_Runaway">Thermal runaway</label>
       </div>
       <div class="col-75">
-	<input type="number" id="Alarm_Timeout" name="Alarm_Timeout" min="0" max="3600" value="~Alarm_Timeout~" title="How many seconds alarm should be on after program ends or error"> s
+	<input type="number" id="Thermal_Runaway" name="Thermal_Runaway" min="0" max="600" value="~Thermal_Runaway~" title="Minutes without +5°C rise while heating before abort. 0 = disabled"> min
       </div>
      </div>
      <div class="row">
       <div class="col-25">
-	<label for="MAX31855_Error_Grace_Count">MAX31855 error grace count</label>
+	<label for="Stuck_Heat_Watch">Stuck heat watch</label>
       </div>
       <div class="col-75">
-	<input type="number" id="MAX31855_Error_Grace_Count" name="MAX31855_Error_Grace_Count" min="0" max="250" value="~MAX31855_Error_Grace_Count~" title="How many failed sensor readings, in a row, we can tolerate without aborting">
+	<input type="number" id="Stuck_Heat_Watch" name="Stuck_Heat_Watch" min="0" max="3600" value="~Stuck_Heat_Watch~" title="Seconds of +5°C rise while SSR is off before abort. 0 = disabled"> s
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Alarm_Timeout">Alarm timeout</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Alarm_Timeout" name="Alarm_Timeout" min="0" max="3600" value="~Alarm_Timeout~" title="Seconds ALARM pin stays high after abort (0 = disabled)"> s
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label>Alarm on clean end</label>
+      </div>
+      <div class="col-75">
+	<input type="radio" id="Alarm_On_End0" name="Alarm_On_End" value="0" ~Alarm_On_End0~> <label for="Alarm_On_End0">Off</label>
+	<input type="radio" id="Alarm_On_End1" name="Alarm_On_End" value="1" ~Alarm_On_End1~> <label for="Alarm_On_End1">On</label>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="MAX31855_Error_Grace_Count">TC bit-fault grace</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="MAX31855_Error_Grace_Count" name="MAX31855_Error_Grace_Count" min="0" max="250" value="~MAX31855_Error_Grace_Count~" title="Per-sensor open/short faults tolerated before hold/abort">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="MAX31855_NC_Grace_Count">TC bus-dead grace</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="MAX31855_NC_Grace_Count" name="MAX31855_NC_Grace_Count" min="0" max="250" value="~MAX31855_NC_Grace_Count~" title="Per-sensor all-ones / NC reads before abort (0 = immediate)">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label>Fault hold</label>
+      </div>
+      <div class="col-75">
+	<input type="radio" id="Fault_Hold_Enable0" name="Fault_Hold_Enable" value="0" ~Fault_Hold_Enable0~> <label for="Fault_Hold_Enable0">Off</label>
+	<input type="radio" id="Fault_Hold_Enable1" name="Fault_Hold_Enable" value="1" ~Fault_Hold_Enable1~> <label for="Fault_Hold_Enable1">On</label>
+	— timeout <input type="number" id="Fault_Hold_Timeout" name="Fault_Hold_Timeout" min="1" max="3600" value="~Fault_Hold_Timeout~" title="Seconds in fault hold before abort if still failing"> s
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label>WiFi reconnect</label>
+      </div>
+      <div class="col-75">
+	<input type="radio" id="WiFi_Reconnect0" name="WiFi_Reconnect" value="0" ~WiFi_Reconnect0~> <label for="WiFi_Reconnect0">Off</label>
+	<input type="radio" id="WiFi_Reconnect1" name="WiFi_Reconnect" value="1" ~WiFi_Reconnect1~> <label for="WiFi_Reconnect1">On</label>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Syslog_Fail_Disable">Syslog fail disable</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Syslog_Fail_Disable" name="Syslog_Fail_Disable" min="0" max="50" value="~Syslog_Fail_Disable~" title="Disable syslog after this many failed sends (0 = never)">
       </div>
      </div>
    </fieldset>

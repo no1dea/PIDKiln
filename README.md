@@ -259,7 +259,7 @@ Peer to the browser UI — stable JSON, not HTML form fields. Auth: HTTP Basic (
 | `POST` | `/api/v1/run/abort` | Abort + user-abort error |
 | `POST` | `/api/v1/programs/load` | Body `{"name":"program1.json"}` |
 
-`GET /api/v1/status` fields: `kiln_c`, `set_c`, `case_c`, `int_c`, `state`, `error`, `step`, `steps`, `heat_pct`, `ramp_cps`; optional `run_name`, `start_ts`, `eta_ts` when a run is loaded.
+`GET /api/v1/status` fields: `kiln_c`, `set_c`, `case_c`, `int_c`, `state`, `error`, `error_name`, `fault_stage`, `fault_lane`, `step`, `steps`, `heat_pct`, `ramp_cps`; optional `run_name`, `start_ts`, `eta_ts` when a run is loaded. Abort `error` ordinals are not stable across releases — prefer `error_name`. Run states include fault hold (`PR_FAULT_HOLD`). Soft TC faults use per-sensor grace then optional SSR-off fault hold before abort.
 
 **Also implemented**
 
