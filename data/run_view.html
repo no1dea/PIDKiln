@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <title>PIDKiln — Run</title>
+ <link rel="stylesheet" href="/css/main.css">
+ <link rel="stylesheet" href="/css/nav.css">
+ <link rel="stylesheet" href="/css/uPlot.min.css">
+ <script src="/js/nav.js"></script>
+ <script src="/js/uPlot.iife.min.js"></script>
+ <script src="/js/runs.js"></script>
+ <script src="/js/run_view.js"></script>
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta charset="utf-8">
+</head>
+<body>
+
+ <nav class="topnav" id="myTopnav" aria-label="Main">
+  <a href="/index.html">Main view</a>
+  <a href="/programs/index.html">Manage programs</a>
+  <a href="/runs/index.html" class="active" aria-current="page">Runs</a>
+  <a href="/preferences.html">Preferences</a>
+  <a href="/about.html">About</a>
+  <a href="/debug_board.html">Debug ESP</a>
+  <a href="/flash_firmware.html">Flash firmware</a>
+  <button type="button" class="nav-toggle" onclick="switch_nav()" aria-label="Open menu">
+    <img src="/icons/menu.png" alt="">
+  </button>
+ </nav>
+
+ <main class="shell">
+  <div class="container">
+   <p class="form-actions" style="margin-bottom:1rem">
+    <a class="btn" href="/runs/">Back to runs</a>
+    <a class="btn run-download" id="run_download" href="#">Download</a>
+    <a class="btn" id="run_delete" href="#">Delete</a>
+   </p>
+   <h1 id="run_title">Run</h1>
+   <p id="run_error" class="form-actions" hidden></p>
+
+   <section aria-labelledby="chart-heading" style="margin:1.25rem 0">
+    <h2 id="chart-heading">Temperature</h2>
+    <div id="RunChart"></div>
+   </section>
+
+   <section aria-labelledby="log-heading" style="margin:1.25rem 0">
+    <h2 id="log-heading">Log</h2>
+    <pre id="run_log" style="white-space:pre-wrap;overflow:auto;max-height:20rem;font-size:0.85rem"></pre>
+   </section>
+
+   <section aria-labelledby="csv-heading" style="margin:1.25rem 0">
+    <h2 id="csv-heading">CSV data</h2>
+    <div style="overflow:auto;max-height:24rem">
+     <table class="file-table" id="run_csv_table">
+      <thead></thead>
+      <tbody></tbody>
+     </table>
+    </div>
+   </section>
+  </div>
+ </main>
+</body>
+</html>

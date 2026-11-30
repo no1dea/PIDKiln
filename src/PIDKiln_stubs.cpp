@@ -89,13 +89,21 @@ void WebHost_Begin() {}
 void WebHost_End() {}
 #endif
 
-#if !PK_FEATURE_LOGS
-void Setup_Logs() {}
-void Init_log_file() {}
-void Add_log_line() {}
-void Close_log_file() {}
-void Clean_LOGS() {}
-uint8_t Load_LOGS_Dir() { return 0; }
+#if !PK_FEATURE_RUNS
+void Setup_Runs() {}
+void Init_run_files() {}
+void Add_run_line() {}
+void Close_run_files() {}
+void Clean_RUNS() {}
+uint8_t Load_RUNS_Dir() { return 0; }
+void sanitize_run_program(const char *, char *out, size_t outlen) {
+  if (out && outlen)
+    out[0] = '\0';
+}
+void run_stem_program(const char *, char *out, size_t outlen) {
+  if (out && outlen)
+    out[0] = '\0';
+}
 void ChartRing_Clear() {}
 void ChartRing_Push(uint32_t, int16_t, int16_t, int16_t) {}
 uint32_t ChartRing_Gen() { return 0; }

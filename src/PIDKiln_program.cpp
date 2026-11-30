@@ -305,7 +305,7 @@ void END_Program(){
   Kiln_SetSSR(false);
   Disable_EMR();
   Program_run_end=time(NULL);
-  Close_log_file();
+  Close_run_files();
   set_temp=0;
   pid_out=0;
   Program_run_step=-1;
@@ -370,11 +370,11 @@ static uint16_t cnt1=1;
     Program_run_step = fsm.step;
   }
 
-  // Logging — Prefs[PRF_LOG_WINDOW] == 0 disables
+  // Run archive — Prefs[PRF_RUN_WINDOW] == 0 disables
   cnt1++;
-  if(Prefs[PRF_LOG_WINDOW].value.uint16 && cnt1>Prefs[PRF_LOG_WINDOW].value.uint16){
+  if(Prefs[PRF_RUN_WINDOW].value.uint16 && cnt1>Prefs[PRF_RUN_WINDOW].value.uint16){
     cnt1=1;
-    Add_log_line();
+    Add_run_line();
   }
 
   fsm.steps = Program_run;
@@ -452,11 +452,11 @@ void START_Program(){
   KilnPID.SetSampleTime(1000); /* match 1 Hz TC update */
   KilnPID.SetMode(AUTOMATIC);
 
-  DBG dbgLog(LOG_INFO,"[PRG] Trying to start log - window size:%d\n",Prefs[PRF_LOG_WINDOW].value.uint16);
-  if(Prefs[PRF_LOG_WINDOW].value.uint16){ // if we should create log file
-    DBG dbgLog(LOG_INFO,"[PRG] Trying to create logs\n");
-    Init_log_file();
-    Add_log_line();
+  DBG dbgLog(LOG_INFO,"[PRG] Trying to start run archive - window size:%d\n",Prefs[PRF_RUN_WINDOW].value.uint16);
+  if(Prefs[PRF_RUN_WINDOW].value.uint16){
+    DBG dbgLog(LOG_INFO,"[PRG] Trying to create run files\n");
+    Init_run_files();
+    Add_run_line();
   }
 }
 

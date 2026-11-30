@@ -247,13 +247,13 @@ char tmp[30];
         Prefs[PRF_PID_TEMP_THRESHOLD].value.int16=-1;
         break;
 
-      case PRF_LOG_WINDOW:
-        Prefs[PRF_LOG_WINDOW].type=UINT16;
-        Prefs[PRF_LOG_WINDOW].value.uint16=30;
+      case PRF_RUN_WINDOW:
+        Prefs[PRF_RUN_WINDOW].type=UINT16;
+        Prefs[PRF_RUN_WINDOW].value.uint16=30;
         break;
-      case PRF_LOG_LIMIT:
-        Prefs[PRF_LOG_LIMIT].type=UINT16;
-        Prefs[PRF_LOG_LIMIT].value.uint16=40;
+      case PRF_RUN_LIMIT:
+        Prefs[PRF_RUN_LIMIT].type=UINT16;
+        Prefs[PRF_RUN_LIMIT].value.uint16=40;
         break;
 
       case PRF_MIN_TEMP:

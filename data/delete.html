@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
- <title>PIDKiln — Delete program</title>
+ <title>PIDKiln — Delete ~DELETE_KIND~</title>
  <link rel="stylesheet" href="/css/main.css">
  <link rel="stylesheet" href="/css/nav.css">
  <script src="/js/nav.js"></script>
@@ -12,8 +12,8 @@
 
  <nav class="topnav" id="myTopnav" aria-label="Main">
   <a href="/index.html">Main view</a>
-  <a href="/programs/index.html" class="active" aria-current="page">Manage programs</a>
-  <a href="/logs/index.html">Logs</a>
+  <a href="/programs/index.html" class="~NAV_PROGRAMS_CLASS~" ~NAV_PROGRAMS_CURRENT~>Manage programs</a>
+  <a href="/runs/index.html" class="~NAV_RUNS_CLASS~" ~NAV_RUNS_CURRENT~>Runs</a>
   <a href="/preferences.html">Preferences</a>
   <a href="/about.html">About</a>
   <a href="/debug_board.html">Debug ESP</a>
@@ -24,12 +24,12 @@
  </nav>
 
  <main class="shell">
-  <h1>Delete program</h1>
+  <h1>Delete ~DELETE_KIND~</h1>
   <div class="container">
    <form method="post" action="/delete.html">
     <fieldset>
-     <legend>Are you sure you want to delete "~PROGRAM_NAME~"?</legend>
-     <input type="hidden" name="prog_name" value="~PROGRAM_NAME~">
+     <legend>Are you sure you want to delete "~DELETE_NAME~"?</legend>
+     <input type="hidden" name="~DELETE_FIELD~" value="~DELETE_NAME~">
      <div class="form-actions">
       <input type="submit" name="no" value="No">
       <input type="submit" name="yes" value="Yes, delete">

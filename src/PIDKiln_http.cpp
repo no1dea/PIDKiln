@@ -33,21 +33,6 @@ static String http_fmt(const char *fmt, ...) {
   return String(buf);
 }
 
-static void read_first_line(File &file, char *out, size_t out_len) {
-  if (!out || out_len == 0)
-    return;
-  out[0] = '\0';
-  size_t i = 0;
-  while (file.available() && i + 1 < out_len) {
-    char c = (char)file.read();
-    if (c == '\n' || c == '\r')
-      break;
-    out[i++] = c;
-  }
-  out[i] = '\0';
-}
-
-
 /*
 ** Core/main HTTP functions
 **
@@ -95,8 +80,8 @@ String Preferences_parser(const String& var){
  else if(var=="PID_POE1" && Prefs[PRF_PID_POE].value.uint8==1) return "checked";
  else if(var=="PID_Temp_Threshold") return String(Prefs[PRF_PID_TEMP_THRESHOLD].value.int16);
  
- else if(var=="LOG_Window") return String(Prefs[PRF_LOG_WINDOW].value.uint16);
- else if(var=="LOG_Files_Limit") return String(Prefs[PRF_LOG_LIMIT].value.uint16);
+ else if(var=="RUN_Window") return String(Prefs[PRF_RUN_WINDOW].value.uint16);
+ else if(var=="RUN_Limit") return String(Prefs[PRF_RUN_LIMIT].value.uint16);
 
  else if(var=="DBG_Serial0" && Prefs[PRF_DBG_SERIAL].value.uint8==0) return "selected";
  else if(var=="DBG_Serial1" && Prefs[PRF_DBG_SERIAL].value.uint8==1) return "selected";
@@ -373,7 +358,7 @@ static bool stream_listing_template(AsyncResponseStream *response, const char *p
   return stream_fs_after(response, path, at + mlen);
 }
 
-static void write_size_with_unit(AsyncResponseStream *response, uint16_t bytes) {
+static void write_size_with_unit(AsyncResponseStream *response, uint32_t bytes) {
   if (bytes < 999)
     response->printf("%u B", (unsigned)bytes);
   else
@@ -407,27 +392,23 @@ static void write_program_rows(AsyncResponseStream *response) {
   }
 }
 
-static void write_log_rows(AsyncResponseStream *response) {
-  for (uint16_t a = 0; a < Logs_DIR_size; a++) {
-    char path[64];
-    char desc[128];
-    snprintf(path, sizeof(path), "%s/%s", LOG_Directory, Logs_DIR[a].filename);
-    response->print(F("<tr><td><a href=\""));
-    html_escape_write(response, path);
-    response->print(F("\" target=\"_blank\">"));
-    html_escape_write(response, Logs_DIR[a].filename);
+static void write_run_rows(AsyncResponseStream *response) {
+  for (uint16_t a = 0; a < Runs_DIR_size; a++) {
+    const char *stem = Runs_DIR[a].filename;
+    response->print(F("<tr><td><a href=\"/run_view.html?run="));
+    html_escape_write(response, stem);
+    response->print(F("\">"));
+    html_escape_write(response, stem);
     response->print(F("</a></td><td>"));
-    response->printf("%u", Logs_DIR[a].filesize);
+    write_size_with_unit(response, Runs_DIR[a].filesize);
     response->print(F("</td><td>"));
-    if (strstr(Logs_DIR[a].filename, ".log")) {
-      File file = LittleFS.open(path, "r");
-      if (file) {
-        read_first_line(file, desc, sizeof(desc));
-        file.close();
-        html_escape_write(response, desc);
-      }
-    }
-    response->print(F("</td></tr>\n"));
+    if (Runs_DIR[a].name[0])
+      html_escape_write(response, Runs_DIR[a].name);
+    response->print(F("</td><td><a href=\"/delete.html?run_name="));
+    html_escape_write(response, stem);
+    response->print(F("\">delete</a></td><td><a href=\"#\" class=\"run-download\" data-stem=\""));
+    html_escape_write(response, stem);
+    response->print(F("\">download</a></td></tr>\n"));
   }
 }
 
@@ -451,23 +432,23 @@ void handleProgramsIndex(AsyncWebServerRequest *request) {
   request->send(response);
 }
 
-// Dynamic /logs/index.html
+// Dynamic /runs/index.html
 //
-void handleLogsIndex(AsyncWebServerRequest *request) {
+void handleRunsIndex(AsyncWebServerRequest *request) {
   if (!_webAuth(request))
     return;
-  if (Load_LOGS_Dir()) {
-    request->send(500, "text/plain", "Cannot load logs directory");
+  if (Load_RUNS_Dir()) {
+    request->send(500, "text/plain", "Cannot load runs directory");
     return;
   }
   size_t marker_at = 0;
-  if (!find_marker_offset("/logs/index.html", ROWS_MARKER, &marker_at)) {
+  if (!find_marker_offset("/runs/index.html", ROWS_MARKER, &marker_at)) {
     request->send(500, "text/plain",
-                  "Missing or invalid /logs/index.html (need <!--PIDKILN_ROWS-->)");
+                  "Missing or invalid /runs/index.html (need <!--PIDKILN_ROWS-->)");
     return;
   }
   AsyncResponseStream *response = request->beginResponseStream("text/html");
-  stream_listing_template(response, "/logs/index.html", write_log_rows);
+  stream_listing_template(response, "/runs/index.html", write_run_rows);
   request->send(response);
 }
 
@@ -798,7 +779,7 @@ static void handleVarsJson(AsyncWebServerRequest *request) {
   char prog_end[32] = "";
   char step_raw[48];
   char step_buf[64];
-  char log_raw[64] = "/logs/test.csv";
+  char log_raw[64] = "/runs/test.csv";
   char log_path[72];
   struct tm timeinfo, *tmm;
 
@@ -903,10 +884,11 @@ void SETUP_WebServer(void) {
   server.on(AsyncURIMatcher::exact("/programs"), HTTP_GET, handleProgramsIndex);
   server.on("/programs/", HTTP_GET, handleProgramsIndex);
   server.on("/programs/index.html", HTTP_GET, handleProgramsIndex);
-  server.on("/logs/", HTTP_GET, handleLogsIndex);
-  server.on("/logs/index.html", HTTP_GET, handleLogsIndex);
+  server.on(AsyncURIMatcher::exact("/runs"), HTTP_GET, handleRunsIndex);
+  server.on("/runs/", HTTP_GET, handleRunsIndex);
+  server.on("/runs/index.html", HTTP_GET, handleRunsIndex);
   optionally_auth_static(server.serveStatic("/programs/", LittleFS, "/programs/"));
-  optionally_auth_static(server.serveStatic("/logs/", LittleFS, "/logs/"));
+  optionally_auth_static(server.serveStatic("/runs/", LittleFS, "/runs/"));
 
   // Upload new programs (response must come from completion handler, not chunk cb)
   server.on("/upload", HTTP_POST, handleUploadDone, handleUpload);
@@ -936,6 +918,11 @@ void SETUP_WebServer(void) {
   server.on("/program_edit.html", HTTP_GET, [](AsyncWebServerRequest *request){
     if(!_webAuth(request)) return;
     request->send(LittleFS, "/program_edit.html");
+  });
+
+  server.on("/run_view.html", HTTP_GET, [](AsyncWebServerRequest *request){
+    if(!_webAuth(request)) return;
+    request->send(LittleFS, "/run_view.html");
   });
 
   server.on("/about.html", HTTP_GET, [](AsyncWebServerRequest *request){

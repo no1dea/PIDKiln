@@ -150,27 +150,28 @@ typedef enum {
 extern const char *Prog_Error_Names[];
 const char *Program_error_name(uint8_t err);
 
-#define MAX_FILENAME 30
+#define MAX_FILENAME 48
 #define MAX_PROGNAME 20
 #define allowed_chars_in_filename PIDKILN_ALLOWED_FILENAME_CHARS
 
 struct DIRECTORY {
-  char filename[MAX_PROGNAME + 1];
+  char filename[MAX_FILENAME + 1];
   char name[PIDKILN_PROGRAM_NAME_MAX];
   char description[PIDKILN_PROGRAM_DESC_MAX];
-  uint16_t filesize;
+  uint32_t filesize;
   uint8_t sel;
 };
 
 extern DIRECTORY *Programs_DIR;
 extern uint16_t Programs_DIR_size;
-extern DIRECTORY *Logs_DIR;
-extern uint16_t Logs_DIR_size;
+extern DIRECTORY *Runs_DIR;
+extern uint16_t Runs_DIR_size;
 
 #define PRG_DIRECTORY "/programs"
 #define PRG_DIRECTORY_X(x) PRG_DIRECTORY x
+#define RUN_DIRECTORY "/runs"
 extern const char *PRG_Directory;
-extern const char *LOG_Directory;
+extern const char *RUN_Directory;
 
 #define PREFS_FILE "/etc/pidkiln.conf"
 
@@ -198,8 +199,8 @@ typedef enum {
   PRF_PID_KD,
   PRF_PID_POE,
   PRF_PID_TEMP_THRESHOLD,
-  PRF_LOG_WINDOW,
-  PRF_LOG_LIMIT,
+  PRF_RUN_WINDOW,
+  PRF_RUN_LIMIT,
   PRF_MIN_TEMP,
   PRF_MAX_TEMP,
   PRF_MAX_HOUSING_TEMP,
@@ -358,15 +359,17 @@ void SETUP_Api(void);
 void WebHost_Begin();
 void WebHost_End();
 void Generate_INDEX();
-void Generate_LOGS_INDEX();
+void Generate_RUNS_INDEX();
 
-/* Logs / debug */
-void Setup_Logs();
-void Init_log_file();
-void Add_log_line();
-void Close_log_file();
-void Clean_LOGS();
-uint8_t Load_LOGS_Dir();
+/* Runs archive / debug */
+void Setup_Runs();
+void Init_run_files();
+void Add_run_line();
+void Close_run_files();
+void Clean_RUNS();
+uint8_t Load_RUNS_Dir();
+void sanitize_run_program(const char *in, char *out, size_t outlen);
+void run_stem_program(const char *stem, char *out, size_t outlen);
 
 /* Live chart ring (RAM); CSV on LittleFS remains the durable archive */
 void ChartRing_Clear();

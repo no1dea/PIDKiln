@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
- <title>PIDKiln — Logs</title>
+ <title>PIDKiln — Runs</title>
  <link rel="stylesheet" href="/css/main.css">
  <link rel="stylesheet" href="/css/nav.css">
  <script src="/js/nav.js"></script>
+ <script src="/js/runs.js"></script>
  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta charset="utf-8">
 </head>
@@ -13,7 +14,7 @@
  <nav class="topnav" id="myTopnav" aria-label="Main">
   <a href="/index.html">Main view</a>
   <a href="/programs/index.html">Manage programs</a>
-  <a href="/logs/index.html" class="active" aria-current="page">Logs</a>
+  <a href="/runs/index.html" class="active" aria-current="page">Runs</a>
   <a href="/preferences.html">Preferences</a>
   <a href="/about.html">About</a>
   <a href="/debug_board.html">Debug ESP</a>
@@ -25,19 +26,25 @@
 
  <main class="shell">
   <div class="container">
-   <h1>Logs</h1>
+   <h1>Runs</h1>
    <table class="file-table">
     <thead>
      <tr>
-      <th scope="col">Logfile</th>
+      <th scope="col">Name</th>
       <th scope="col">Size</th>
-      <th scope="col">Program name</th>
+      <th scope="col">Program</th>
+      <th scope="col">Delete</th>
+      <th scope="col">Download</th>
      </tr>
     </thead>
     <tbody>
 <!--PIDKILN_ROWS-->
     </tbody>
    </table>
+
+   <p class="form-actions" style="margin:1rem 0">
+    <button type="button" class="btn" id="download_all_runs">Download all runs</button>
+   </p>
   </div>
  </main>
 </body>

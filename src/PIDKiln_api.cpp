@@ -339,6 +339,36 @@ static void api_get_programs(AsyncWebServerRequest *request) {
   request->send(response);
 }
 
+static void api_get_runs(AsyncWebServerRequest *request) {
+  if (!WebHost_Auth(request))
+    return;
+
+  Load_RUNS_Dir();
+
+  AsyncResponseStream *response =
+      request->beginResponseStream("application/json; charset=utf-8");
+  response->print("{\"runs\":[");
+  bool first = true;
+  for (uint16_t a = 0; a < Runs_DIR_size; a++) {
+    if (!Runs_DIR[a].filename[0])
+      continue;
+    if (!first)
+      response->print(",");
+    first = false;
+    char stem_esc[MAX_FILENAME * 2 + 8];
+    char prog_esc[PIDKILN_PROGRAM_NAME_MAX * 2];
+    api_json_escape(stem_esc, sizeof(stem_esc), Runs_DIR[a].filename);
+    api_json_escape(prog_esc, sizeof(prog_esc), Runs_DIR[a].name);
+    response->printf(
+        "{\"stem\":\"%s\",\"program\":\"%s\",\"bytes\":%lu,\"csv\":%s,\"log\":%s}",
+        stem_esc, prog_esc, (unsigned long)Runs_DIR[a].filesize,
+        (Runs_DIR[a].sel & 1) ? "true" : "false",
+        (Runs_DIR[a].sel & 2) ? "true" : "false");
+  }
+  response->print("]}");
+  request->send(response);
+}
+
 void SETUP_Api(void) {
   server.on("/api/v1", HTTP_GET, api_get_root);
   server.on("/api/v1/", HTTP_GET, api_get_root);
@@ -347,6 +377,7 @@ void SETUP_Api(void) {
   server.on("/api/v1/telemetry", HTTP_GET, api_get_telemetry);
   server.on("/api/v1/run", HTTP_GET, api_get_run);
   server.on("/api/v1/programs", HTTP_GET, api_get_programs);
+  server.on("/api/v1/runs", HTTP_GET, api_get_runs);
 
   server.on("/api/v1/run/start", HTTP_POST, api_run_start);
   server.on("/api/v1/run/pause", HTTP_POST, api_run_pause);

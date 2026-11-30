@@ -13,7 +13,7 @@
  <nav class="topnav" id="myTopnav" aria-label="Main">
   <a href="/index.html">Main view</a>
   <a href="/programs/index.html">Manage programs</a>
-  <a href="/logs/index.html">Logs</a>
+  <a href="/runs/index.html">Runs</a>
   <a href="/preferences.html" class="active" aria-current="page">Preferences</a>
   <a href="/about.html">About</a>
   <a href="/debug_board.html">Debug ESP</a>
@@ -235,18 +235,18 @@
      </div>
      <div class="row">
       <div class="col-25">
-	<label for="LOG_Window">Program logging window</label>
+	<label for="RUN_Window">Run sample window</label>
       </div>
       <div class="col-75">
-	<input type="number" id="LOG_Window" name="LOG_Window" min="0" max="3600" step="1" value="~LOG_Window~" title="How often, during program run, PIDKiln should log current status to csv file"> s
+	<input type="number" id="RUN_Window" name="RUN_Window" min="0" max="3600" step="1" value="~RUN_Window~" title="How often, during a program run, PIDKiln should sample status to the run CSV (0 disables)"> s
       </div>
      </div>
      <div class="row">
       <div class="col-25">
-	<label for="LOG_Files_Limit">Program log files limit</label>
+	<label for="RUN_Limit">Runs to keep</label>
       </div>
       <div class="col-75">
-	<input type="number" id="LOG_Files_Limit" name="LOG_Files_Limit" min="0" max="3600" step="1" value="~LOG_Files_Limit~" title="How many log files should be keep on drive">
+	<input type="number" id="RUN_Limit" name="RUN_Limit" min="0" max="3600" step="1" value="~RUN_Limit~" title="How many completed runs to keep on the drive (each run is a .csv + .log pair)">
       </div>
      </div>
    </fieldset>

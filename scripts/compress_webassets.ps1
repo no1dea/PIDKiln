@@ -43,6 +43,8 @@ $keepBoth = @(
   "data\css\nav.css",
   "data\js\nav.js",
   "data\js\programs.js",
+  "data\js\runs.js",
+  "data\js\run_view.js",
   "data\js\json.js",
   "data\js\chart.js",
   "data\js\program_editor.js"

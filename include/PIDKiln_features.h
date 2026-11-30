@@ -17,8 +17,8 @@
 #ifndef PK_FEATURE_API
 #error "PK_FEATURE_API must be set by the build env (0 or 1)"
 #endif
-#ifndef PK_FEATURE_LOGS
-#error "PK_FEATURE_LOGS must be set by the build env (0 or 1)"
+#ifndef PK_FEATURE_RUNS
+#error "PK_FEATURE_RUNS must be set by the build env (0 or 1)"
 #endif
 #ifndef PK_FEATURE_EMR
 #error "PK_FEATURE_EMR must be set by the build env (0 or 1)"

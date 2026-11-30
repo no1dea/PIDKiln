@@ -1,4 +1,4 @@
-/* Live kiln chart — uPlot + /PIDKiln_chart.json (HTTP UI). CSV is durable archive only. */
+/* Live kiln chart — uPlot + /PIDKiln_chart.json (HTTP UI). Historical CSV is on the Runs viewer. */
 (function () {
   var chartUrl = "/PIDKiln_chart.json";
   var POLL_MS = 10000;

@@ -6,7 +6,7 @@ PIDKiln is PID temperature controller, for any task involving high temperatures 
 - Unlimited (limited only by storage) temperature programs number; each program is a `pidkiln.program/v1` JSON file (≤10KiB, ≤40 steps) — see [`docs/pidkiln.program.v1.schema.json`](docs/pidkiln.program.v1.schema.json)
 - On-device visual curve editor at `/program_edit.html` (mobile-first, vanilla JS) — New/Edit from Manage programs
 - Optional Curve Companion on git branch `companion-svelte` — Svelte desktop/Docker editor for programs off-device
-- Internal ESP LittleFS storage for programs, data, logs, configuration (perhaps later SD - but I'm not sure yet)
+- Internal ESP LittleFS storage for programs, data, runs, configuration (perhaps later SD - but I'm not sure yet)
 - Local preferences on disk, editable with Web interface
 - Online monitoring, program management, editing, graphs and kiln control
 - Build in clock synchronised with NTP servers (if Internet connected)
@@ -205,7 +205,7 @@ pio run -e esp32-wrover -t uploadfs
 
 ### Production flash
 
-Use env `esp32-wrover-release`: `DEBUG=0` and larger dual-OTA app slots via [`partitions/ota_large_app.csv`](partitions/ota_large_app.csv) (1408 KiB apps, 1152 KiB LittleFS). That table differs from the debug envs’ `default.csv`, so **the first time** you switch to (or from) this env you must full-erase the flash. Erase wipes programs, logs, and `pidkiln.conf` on the device.
+Use env `esp32-wrover-release`: `DEBUG=0` and larger dual-OTA app slots via [`partitions/ota_large_app.csv`](partitions/ota_large_app.csv) (1408 KiB apps, 1152 KiB LittleFS). That table differs from the debug envs’ `default.csv`, so **the first time** you switch to (or from) this env you must full-erase the flash. Erase wipes programs, runs, and `pidkiln.conf` on the device.
 
 1. Backup anything you need from the device (programs, `pidkiln.conf`) via the web UI if the kiln is still reachable.
 2. Ensure local [`data/etc/pidkiln.conf`](data/etc/pidkiln.conf) is ready (copy from [`pidkiln.conf.example`](data/etc/pidkiln.conf.example) if needed) — it is what `uploadfs` writes.
@@ -229,7 +229,7 @@ Optional hardware and I/O stacks are selected by **PlatformIO env**, not by comm
 
 | Env | What you get |
 |-----|----------------|
-| `esp32-wrover` / `esp32-wrover-release` / `esp32-wroom` | Full kit: LCD+encoder, WiFi, HTTP, JSON API, logs, EMR, alarm, housing TC, syslog |
+| `esp32-wrover` / `esp32-wrover-release` / `esp32-wroom` | Full kit: LCD+encoder, WiFi, HTTP, JSON API, runs, EMR, alarm, housing TC, syslog |
 | `esp32-wrover-web` | Headless web + API (no LCD/encoder / no U8g2) |
 | `esp32-wrover-api` | Headless JSON API only (`HTTP=0`, no browser UI) |
 | `esp32-wrover-local` | LCD+encoder + kiln extras, no WiFi/HTTP/API/syslog |
@@ -239,7 +239,7 @@ Optional hardware and I/O stacks are selected by **PlatformIO env**, not by comm
 
 SSR2 and energy meter are off in the named envs; enable `-DPK_FEATURE_SSR2=1` / `-DPK_FEATURE_ENERGY=1` and include the matching sources/libs if those peripherals are wired.
 
-Firmware sources: sole sketch [`src/PIDKiln.ino`](src/PIDKiln.ino); modules are `src/PIDKiln_*.cpp` (heat, lcd, input, http, api, webhost, net, logs, emr, alarm, housing_tc, …). Pure logic for host tests lives in [`lib/PIDKilnLogic`](lib/PIDKilnLogic).
+Firmware sources: sole sketch [`src/PIDKiln.ino`](src/PIDKiln.ino); modules are `src/PIDKiln_*.cpp` (heat, lcd, input, http, api, webhost, net, runs, emr, alarm, housing_tc, …). Pure logic for host tests lives in [`lib/PIDKilnLogic`](lib/PIDKilnLogic).
 
 ### Remote JSON API (`/api/v1`)
 
@@ -270,7 +270,7 @@ Peer to the browser UI — stable JSON, not HTML form fields. Auth: HTTP Basic (
 **Still reserved (not implemented yet)**
 
 - `GET /api/v1/programs/{name}`, later `PUT`/`DELETE`
-- Logs list/get/delete; `GET /api/v1/system`, reboot; prefs read/`PATCH`
+- Runs list/get/delete; `GET /api/v1/system`, reboot; prefs read/`PATCH`
 - Never via API: firmware OTA, raw conf download, LCD/screenshot, secrets in JSON
 
 See also [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (module map, auth, ESP32 4.x checklist, MQTT/HA future notes).
@@ -298,10 +298,10 @@ Build checks: `pio run -e esp32-wrover` (HTTP+API) and `pio run -e esp32-wrover-
 **Partitions / flash headroom:** debug envs keep Arduino `default.csv` (1280 KiB app0/app1, dual OTA). `esp32-wrover-release` uses [`partitions/ota_large_app.csv`](partitions/ota_large_app.csv) — still dual OTA, app slots 1408 KiB, LittleFS 1152 KiB. Changing partition tables requires erasing the device once; backup programs/`pidkiln.conf` first.
 
 **Known leftovers (unused / historical names, kept for now):**
-- `Generate_INDEX` / `Generate_LOGS_INDEX` — names are historical; they only refresh in-memory directory lists
+- `Generate_INDEX` / `Generate_RUNS_INDEX` — refresh in-memory directory lists for programs / runs
 - Program/log dir loaders still skip a file named `index.html` (leftover from when indexes were written to the FS)
 - LCD SW-SPI constructor remains commented as an alternate wiring path
-- Dashboard chart uses **uPlot** with live series from `/PIDKiln_chart.json` (RAM ring); CSV under `/logs/` remains the durable archive (power-loss forensics / download)
+- Dashboard chart uses **uPlot** with live series from `/PIDKiln_chart.json` (RAM ring); CSV under `/runs/` is the durable archive, browsable per run on the Runs site
 - Bench-verify SSR1 on GPIO19, SoftAP prefs, and thermal-runaway abort on real hardware
 
 ### Tests without hardware

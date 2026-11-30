@@ -67,13 +67,13 @@ PID_Kd = 0.1
 PID_Temp_Threshold = -1
 
 #
-# Logging configuration
+# Run archive configuration
 #
-# How often should we log running program (and housing - if present) temperature to CSV file (in seconds), 0 - disable logging
-LOG_Window = 30
-# How many log files we should keep on drive. 0=unlimited (try to make this number even). PIDKiln will delete oldest files, but since LittleFS does not
-# have file dates, it will be done based on filename, by default filenames start with date. Remember that every program run produces 2 files.
-LOG_Files_Limit = 40
+# How often to sample kiln (and housing) temperature to the run CSV (seconds). 0 disables run archiving.
+RUN_Window = 30
+# How many completed runs to keep. 0 = unlimited. Oldest runs (by filename stem) are removed first.
+# Each run is a YYMMDD_HHMMSS_<program>.csv + matching .log pair under /runs/.
+RUN_Limit = 40
 # Define if we should have some logging/debug over serial port and/or Syslog
 DBG_Serial = 1
 # Verbosity for Serial/Syslog: 0=errors+warnings, 1=detailed (INFO), 2=debug (all)

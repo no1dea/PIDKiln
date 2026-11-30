@@ -38,8 +38,8 @@ void Ensure_FS_Dirs() {
   if (!LittleFS.exists(PRG_Directory)) {
     LittleFS.mkdir(PRG_Directory);
   }
-  if (!LittleFS.exists(LOG_Directory)) {
-    LittleFS.mkdir(LOG_Directory);
+  if (!LittleFS.exists(RUN_Directory)) {
+    LittleFS.mkdir(RUN_Directory);
   }
   if (!LittleFS.exists("/etc")) {
     LittleFS.mkdir("/etc");
@@ -110,11 +110,11 @@ void setup() {
 
   Generate_INDEX();
 
-#if PK_FEATURE_LOGS
-  Setup_Logs();
-  Load_LOGS_Dir();
-  Clean_LOGS();
-  Generate_LOGS_INDEX();
+#if PK_FEATURE_RUNS
+  Setup_Runs();
+  Load_RUNS_Dir();
+  Clean_RUNS();
+  Generate_RUNS_INDEX();
 #endif
 
   Program_Setup();
