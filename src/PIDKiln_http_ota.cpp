@@ -15,7 +15,7 @@ void do_screenshot(AsyncWebServerRequest *request){
 
   screenshot=(char *)MALLOC(SCREEN_W*SCREEN_H*2*sizeof(char)+1);
   if(screenshot==NULL){
-    DBG dbgLog(LOG_ERR,"[HTTP] Failed to allocate memory for screenshot");
+    DBG dbgLog(LOG_ERR,"[HTTP] Failed to allocate memory for screenshot\n");
     request->send(500);
     return;
   }
@@ -59,7 +59,7 @@ void handleDoUpdate(AsyncWebServerRequest *request, const String& filename, size
     if (!Update.end(true)){
       Update.printError(Serial);
     } else {
-      DBG Serial.println("[HTTP] Update complete");
+      DBG dbgLog(LOG_INFO, "[HTTP] Update complete\n");
       DBG Serial.flush();
       Restart_ESP();
     }

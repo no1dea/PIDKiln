@@ -76,6 +76,8 @@ LOG_Window = 30
 LOG_Files_Limit = 40
 # Define if we should have some logging/debug over serial port and/or Syslog
 DBG_Serial = 1
+# Verbosity for Serial/Syslog: 0=errors+warnings, 1=detailed (INFO), 2=debug (all)
+DBG_Level = 1
 DBG_Syslog = 0
 # If you use Syslog - provide host IP and syslog PORT
 DBG_Syslog_Srv = 192.168.1.2

@@ -37,11 +37,11 @@ void GET_Handle_Delete(AsyncWebServerRequest *request) {
   if (!_webAuth(request))
     return;
 
-  DBG dbgLog(LOG_DEBUG, "[HTTP]  Request type: %d\n", request->method());
-  DBG dbgLog(LOG_DEBUG, "[HTTP]  Request url: %s\n", request->url().c_str());
+  DBG dbgLog(LOG_DEBUG, "[HTTP] Request type: %d\n", request->method());
+  DBG dbgLog(LOG_DEBUG, "[HTTP] Request url: %s\n", request->url().c_str());
 
   if (!request->hasParam("prog_name") || !LittleFS.exists("/delete.html")) {
-    DBG dbgLog(LOG_ERR, "[HTTP]  Failed to find GET prog_name or delete.html");
+    DBG dbgLog(LOG_ERR, "[HTTP] Failed to find GET prog_name or delete.html\n");
     request->redirect("/programs/");
     return;
   }
@@ -63,7 +63,7 @@ char prname[MAX_FILENAME];
     return;
 
   if(!request->hasParam("prog_name")){  // if no program to load - skip
-    DBG dbgLog(LOG_ERR,"[HTTP] Failed to load program - no program name");
+    DBG dbgLog(LOG_ERR,"[HTTP] Failed to load program - no program name\n");
     request->redirect("/programs/");
     return;
   }
@@ -76,7 +76,7 @@ char prname[MAX_FILENAME];
     Load_program_to_run();
     return;
   }else{
-    DBG dbgLog(LOG_ERR,"[HTTP] Failed to load program - Load_program() failed");
+    DBG dbgLog(LOG_ERR,"[HTTP] Failed to load program - Load_program() failed\n");
     request->redirect("/programs/");
     return;
   }

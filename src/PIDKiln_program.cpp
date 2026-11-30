@@ -298,7 +298,8 @@ void ABORT_Program(uint8_t error){
 
   if(Program_run_state==PR_RUNNING || Program_run_state==PR_PAUSED || Program_run_state==PR_THRESHOLD){
     Program_error=error;
-    DBG dbgLog(LOG_INFO,"[PRG] Aborting program with error: %d\n",Program_error);
+    DBG dbgLog(LOG_ERR,"[PRG] Abort: %s (%u)\n", Program_error_name(Program_error),
+               (unsigned)Program_error);
     END_Program();
     Program_run_state=PR_ABORTED;
     //Program_run_start=0;
@@ -403,7 +404,7 @@ void START_Program(){
 
   if(Program_run_state==PR_NONE || Program_run_state==PR_PAUSED) return; // check if program is ready (we can start also from ended,failed etc,) and not paused
   
-  DBG dbgLog(LOG_INFO,"[PRG] Starting new program!");
+  DBG dbgLog(LOG_INFO,"[PRG] Starting new program!\n");
   Program_run_state=PR_RUNNING;
   Program_start_temp=kiln_temp;
   Energy_Usage=0;
@@ -433,7 +434,7 @@ void START_Program(){
 
   DBG dbgLog(LOG_INFO,"[PRG] Trying to start log - window size:%d\n",Prefs[PRF_LOG_WINDOW].value.uint16);
   if(Prefs[PRF_LOG_WINDOW].value.uint16){ // if we should create log file
-    DBG dbgLog(LOG_INFO,"[PRG] Trying to create logs");
+    DBG dbgLog(LOG_INFO,"[PRG] Trying to create logs\n");
     Init_log_file();
     Add_log_line();
   }

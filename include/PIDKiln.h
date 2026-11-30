@@ -147,6 +147,8 @@ typedef enum {
   PR_ERR_THERMAL_RUNAWAY,
   PR_ERR_end
 } PROGRAM_ERROR_STATE;
+extern const char *Prog_Error_Names[];
+const char *Program_error_name(uint8_t err);
 
 #define MAX_FILENAME 30
 #define MAX_PROGNAME 20
@@ -203,6 +205,7 @@ typedef enum {
   PRF_ALARM_TIMEOUT,
   PRF_ERROR_GRACE_COUNT,
   PRF_DBG_SERIAL,
+  PRF_DBG_LEVEL,
   PRF_DBG_SYSLOG,
   PRF_SYSLOG_SRV,
   PRF_SYSLOG_PORT,
@@ -373,6 +376,10 @@ void dbgLog(uint16_t pri, const char *fmt, ...);
 void initSysLog();
 void initSerial();
 void Restart_ESP();
+#define PK_LOGE(...) DBG dbgLog(LOG_ERR, __VA_ARGS__)
+#define PK_LOGW(...) DBG dbgLog(LOG_WARNING, __VA_ARGS__)
+#define PK_LOGI(...) DBG dbgLog(LOG_INFO, __VA_ARGS__)
+#define PK_LOGD(...) DBG dbgLog(LOG_DEBUG, __VA_ARGS__)
 
 /* Telemetry snapshot — Program_Loop publishes; HTTP (and others) read under spinlock */
 struct KilnTelemetry {

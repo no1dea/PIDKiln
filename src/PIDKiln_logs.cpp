@@ -287,7 +287,8 @@ void Close_log_file() {
     if (Energy_Wattage)
       LOGFile.printf("Used power: %.1f W/h\n", Energy_Wattage);
     if (Program_error)
-      LOGFile.printf("Program aborted with error: %d\n", Program_error);
+      LOGFile.printf("Program aborted: %s (%u)\n", Program_error_name(Program_error),
+                     (unsigned)Program_error);
     LOGFile.flush();
     LOGFile.close();
   }

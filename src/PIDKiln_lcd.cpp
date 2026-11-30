@@ -572,7 +572,7 @@ void LCD_Reconect_WiFi(){
     IPAddress lips;
       
     Return_Current_IP(lips);
-    DBG Serial.println(lips); // Print ESP32 Local IP Address
+    DBG dbgLog(LOG_INFO, "[LCD] IP: %s\n", lips.toString().c_str());
     snprintf(msg, sizeof(msg)," IP: %s",lips.toString().c_str());
     load_msg(msg);
   }

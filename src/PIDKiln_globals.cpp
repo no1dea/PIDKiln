@@ -55,6 +55,29 @@ const char *Prog_Run_Names[] = {
   "unknown", "Ready", "Running", "Paused", "Aborted", "Ended", "Waiting"
 };
 
+const char *Prog_Error_Names[] = {
+  "file load failed",
+  "line too long",
+  "bad character",
+  "kiln too hot",
+  "kiln too cold",
+  "housing too hot",
+  "thermocouple A not connected",
+  "thermocouple A internal error",
+  "thermocouple A probe fault",
+  "thermocouple B not connected",
+  "thermocouple B internal error",
+  "thermocouple B probe fault",
+  "user abort",
+  "thermal runaway",
+};
+
+const char *Program_error_name(uint8_t err) {
+  if (err >= PR_ERR_end)
+    return "unknown";
+  return Prog_Error_Names[err];
+}
+
 DIRECTORY *Programs_DIR = NULL;
 uint16_t Programs_DIR_size = 0;
 DIRECTORY *Logs_DIR = NULL;
@@ -70,7 +93,7 @@ const char *PrefsName[] = {
   "Initial_Date", "Initial_Time", "PID_Window", "PID_Kp", "PID_Ki", "PID_Kd", "PID_POE",
   "PID_Temp_Threshold", "LOG_Window", "LOG_Files_Limit", "MIN_Temperature", "MAX_Temperature",
   "MAX_Housing_Temperature", "Thermal_Runaway", "Alarm_Timeout", "MAX31855_Error_Grace_Count",
-  "DBG_Serial", "DBG_Syslog", "DBG_Syslog_Srv", "DBG_Syslog_Port",
+  "DBG_Serial", "DBG_Level", "DBG_Syslog", "DBG_Syslog_Srv", "DBG_Syslog_Port",
   "Pin_SSR1", "Pin_MAXCS1", "Pin_EMR", "Pin_SSR2", "Pin_MAXCS2", "Pin_Energy", "Pin_Alarm",
   "Pin_EncA", "Pin_EncB", "Pin_EncBtn",
 };

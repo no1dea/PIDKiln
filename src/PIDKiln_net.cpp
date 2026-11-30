@@ -13,12 +13,14 @@
 
 // Print local time to serial
 void printLocalTime(){
-struct tm timeinfo;
-  if(!getLocalTime(&timeinfo)){
-    Serial.println("[NET] Failed to obtain time");
+  struct tm timeinfo;
+  if (!getLocalTime(&timeinfo)) {
+    DBG dbgLog(LOG_ERR, "[NET] Failed to obtain time\n");
     return;
   }
-  Serial.println(&timeinfo, "%A, %B %d %Y %H:%M:%S");
+  char buf[64];
+  strftime(buf, sizeof(buf), "%A, %B %d %Y %H:%M:%S", &timeinfo);
+  DBG dbgLog(LOG_INFO, "[NET] Local time: %s\n", buf);
 }
 
 

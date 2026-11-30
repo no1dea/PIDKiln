@@ -69,7 +69,7 @@ static boolean yes=false;
   if(pressed)
     if(yes){
       if(Erase_program_file()){  // removed
-        DBG Serial.println(" Program removed!");
+        DBG dbgLog(LOG_INFO, "[LCD] Program removed\n");
         u8g2.drawStr(x,y+2,"File deleted!");
         u8g2.sendBuffer();
         u8g2.clearBuffer();
@@ -273,7 +273,7 @@ char msg[100];
       LCD_display_menu();
       return;
     }else if(what==11){  // load program end exit
-      DBG dbgLog(LOG_INFO,"[LCD] Replacing current program in memory - start");
+      DBG dbgLog(LOG_INFO,"[LCD] Replacing current program in memory - start\n");
       // We need to define program here
       Initialize_program_to_run();  // clear current program
       snprintf(msg, sizeof(msg),"Manually created quick program.");

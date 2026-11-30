@@ -395,6 +395,18 @@
      </div>
      <div class="row">
       <div class="col-25">
+	<label for="DBG_Level">Log verbosity</label>
+      </div>
+      <div class="col-75">
+	<select id="DBG_Level" name="DBG_Level" title="How much detail to emit on Serial/Syslog when enabled">
+	  <option value="0" ~DBG_Level0~>errors</option>
+	  <option value="1" ~DBG_Level1~>detailed</option>
+	  <option value="2" ~DBG_Level2~>debug</option>
+	</select>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
 	<label for="DBG_Syslog">Use remote Syslog output</label>
       </div>
       <div class="col-75">

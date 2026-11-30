@@ -63,10 +63,12 @@ static void api_get_status(AsyncWebServerRequest *request) {
   int n = snprintf(
       buf, sizeof(buf),
       "{\"kiln_c\":%.1f,\"set_c\":%.1f,\"case_c\":%.1f,\"int_c\":%.1f,"
-      "\"state\":%u,\"error\":%u,\"step\":%d,\"steps\":%u,\"heat_pct\":%d,"
-      "\"ramp_cps\":%.3f",
+      "\"state\":%u,\"error\":%u,\"error_name\":\"%s\",\"step\":%d,\"steps\":%u,"
+      "\"heat_pct\":%d,\"ramp_cps\":%.3f",
       t.kiln_temp, t.set_temp, t.case_temp, t.int_temp, (unsigned)t.program_run_state,
-      (unsigned)t.program_error, t.program_run_step < 0 ? -1 : t.program_run_step + 1,
+      (unsigned)t.program_error,
+      t.program_error ? Program_error_name(t.program_error) : "",
+      t.program_run_step < 0 ? -1 : t.program_run_step + 1,
       (unsigned)t.program_run_size, heat_pct, (double)t.temp_incr);
 
   if (n > 0 && (size_t)n < sizeof(buf) && name[0]) {
@@ -246,11 +248,12 @@ static void api_get_run(AsyncWebServerRequest *request) {
     name[MAX_PROGNAME] = '\0';
   }
 
-  char buf[256];
+  char buf[320];
   snprintf(buf, sizeof(buf),
-           "{\"state\":%u,\"error\":%u,\"step\":%d,\"steps\":%u,\"name\":\"%s\","
-           "\"start_ts\":%ld,\"eta_ts\":%ld}",
+           "{\"state\":%u,\"error\":%u,\"error_name\":\"%s\",\"step\":%d,\"steps\":%u,"
+           "\"name\":\"%s\",\"start_ts\":%ld,\"eta_ts\":%ld}",
            (unsigned)t.program_run_state, (unsigned)t.program_error,
+           t.program_error ? Program_error_name(t.program_error) : "",
            t.program_run_step < 0 ? -1 : t.program_run_step + 1,
            (unsigned)t.program_run_size, name, (long)t.program_run_start,
            (long)t.program_run_end);

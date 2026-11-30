@@ -26,7 +26,7 @@ boolean delete_file(File &newFile) {
     newFile.flush();
     newFile.close();
     if (LittleFS.remove(filename)) {
-      DBG dbgLog(LOG_DEBUG, "[MAIN] Deleted!");
+      DBG dbgLog(LOG_DEBUG, "[MAIN] Deleted!\n");
     }
     Generate_INDEX();
     return true;
@@ -49,11 +49,8 @@ void Ensure_FS_Dirs() {
 boolean check_valid_chars(byte a) {
   if (PIDKiln_check_valid_chars(a))
     return true;
-  DBG Serial.print("[MAIN]  Faulty character ->");
-  DBG Serial.print(a, DEC);
-  DBG Serial.print(" ");
-  DBG Serial.write(a);
-  DBG Serial.println();
+  DBG dbgLog(LOG_DEBUG, "[MAIN] Faulty character -> %u '%c'\n", (unsigned)a,
+             (a >= 32 && a < 127) ? (char)a : '?');
   return false;
 }
 
@@ -81,7 +78,7 @@ void setup() {
 
 #if PK_FEATURE_WIFI
   DBG dbgLog(LOG_DEBUG,
-             "WiFi mode: %d, Retry count: %d, is wifi enabled: %d\n",
+             "[MAIN] WiFi mode: %d, Retry count: %d, is wifi enabled: %d\n",
              Prefs[PRF_WIFI_MODE].value.uint8, Prefs[PRF_WIFI_RETRY_CNT].value.uint8,
              Prefs[PRF_WIFI_SSID].type);
 
@@ -95,7 +92,7 @@ void setup() {
     } else {
       IPAddress lips;
       Return_Current_IP(lips);
-      DBG Serial.println(lips);
+      DBG dbgLog(LOG_INFO, "[MAIN] IP: %s\n", lips.toString().c_str());
       sprintf(msg, " IP: %s", lips.toString().c_str());
       load_msg(msg);
     }

@@ -29,6 +29,10 @@ boolean Change_prefs_value(String item, String value){
           DBG dbgLog(LOG_ERR,"[PREFS]  -> Rejected pin %s value:%ld (valid 0-39)\n",PrefsName[a],v);
           return false;
         }
+        if(a == PRF_DBG_LEVEL && (v < 0 || v > 2)){
+          DBG dbgLog(LOG_ERR,"[PREFS]  -> Rejected DBG_Level value:%ld (valid 0-2)\n",v);
+          return false;
+        }
         Prefs[a].value.uint8=(uint8_t)v;
         DBG dbgLog(LOG_DEBUG,"[PREFS]  -> For %s saved UINT8 item value:%d type:%d\n",PrefsName[a],Prefs[a].value.uint8,(int)Prefs[a].type);
         return true;
@@ -60,7 +64,7 @@ boolean Change_prefs_value(String item, String value){
 void Save_prefs(){
 File prf;
 
-  DBG dbgLog(LOG_INFO,"[PREFS] Writing prefs to file");
+  DBG dbgLog(LOG_INFO,"[PREFS] Writing prefs to file\n");
   if(prf=LittleFS.open(PREFS_FILE,"w")){
     for(uint16_t a=1; a<PRF_end; a++){
       if(Prefs[a].type==STRING){
@@ -90,7 +94,7 @@ File prf;
 String line;
 char item[64], value[192];
 
-  DBG dbgLog(LOG_INFO,"[PREFS] Loading prefs from file");
+  DBG dbgLog(LOG_INFO,"[PREFS] Loading prefs from file\n");
   if(prf=LittleFS.open(PREFS_FILE,"r"))
     while(prf.available()){
       line=prf.readStringUntil('\n');
@@ -112,7 +116,7 @@ char item[64], value[192];
     }
 
     // For debugging only — never print secrets (WiFi/auth passwords)
-    DBG dbgLog(LOG_DEBUG,"[PREFS] -=-=-= PREFS DISPLAY =-=-=-");
+    DBG dbgLog(LOG_DEBUG,"[PREFS] -=-=-= PREFS DISPLAY =-=-=-\n");
     for(uint16_t a=0; a<PRF_end; a++){
       if(Prefs[a].type==STRING){
         const bool secret = (a == PRF_WIFI_PASS || a == PRF_WIFI_AP_PASS || a == PRF_AUTH_PASS);
@@ -280,6 +284,10 @@ char tmp[30];
       case PRF_DBG_SERIAL:
         Prefs[PRF_DBG_SERIAL].type=UINT8;
         Prefs[PRF_DBG_SERIAL].value.uint8=1;
+        break;
+      case PRF_DBG_LEVEL:
+        Prefs[PRF_DBG_LEVEL].type=UINT8;
+        Prefs[PRF_DBG_LEVEL].value.uint8=1; /* 0=errors, 1=detailed, 2=debug */
         break;
       case PRF_DBG_SYSLOG:
         Prefs[PRF_DBG_SYSLOG].type=UINT8;

@@ -100,6 +100,9 @@ String Preferences_parser(const String& var){
 
  else if(var=="DBG_Serial0" && Prefs[PRF_DBG_SERIAL].value.uint8==0) return "selected";
  else if(var=="DBG_Serial1" && Prefs[PRF_DBG_SERIAL].value.uint8==1) return "selected";
+ else if(var=="DBG_Level0" && Prefs[PRF_DBG_LEVEL].value.uint8==0) return "selected";
+ else if(var=="DBG_Level1" && Prefs[PRF_DBG_LEVEL].value.uint8==1) return "selected";
+ else if(var=="DBG_Level2" && Prefs[PRF_DBG_LEVEL].value.uint8==2) return "selected";
  else if(var=="DBG_Syslog0" && Prefs[PRF_DBG_SYSLOG].value.uint8==0) return "selected";
  else if(var=="DBG_Syslog1" && Prefs[PRF_DBG_SYSLOG].value.uint8==1) return "selected";
  else if(var=="DBG_Syslog_Port") return String(Prefs[PRF_SYSLOG_PORT].value.uint16);
@@ -117,8 +120,8 @@ String Preferences_parser(const String& var){
  else if(var=="Pin_EncBtn") return String(Prefs[PRF_PIN_ENC_BTN].value.uint8);
 
  else if(var=="ERRORS" && Errors){
-  String out=http_fmt("<div class=error> There where errors: %s</div>", Errors);
-  DBG dbgLog(LOG_ERR,"[HTTP] Errors pointer1:%p\n",Errors);
+  String out=http_fmt("<div class=error>There were errors: %s</div>", Errors);
+  DBG dbgLog(LOG_DEBUG,"[HTTP] Prefs form errors: %s\n", Errors);
   free(Errors);Errors=NULL;
   return out;
  }
@@ -176,8 +179,8 @@ String Debug_ESP32(const String& var){
    else if(fMode==FM_FAST_READ) mode="FAST_READ (4)";
    else if(fMode==FM_SLOW_READ) mode="SLOW_READ (5)";
    else mode="Unknown";
-   DBG dbgLog(LOG_DEBUG,"flashChipMode: %s\n",mode.c_str());
-   DBG dbgLog(LOG_DEBUG,"flashChipMode: %d\n",(byte)fMode);
+   DBG dbgLog(LOG_DEBUG,"[HTTP] flashChipMode: %s\n",mode.c_str());
+   DBG dbgLog(LOG_DEBUG,"[HTTP] flashChipMode: %d\n",(byte)fMode);
    return String(mode);
  }
  // PSRAM parameters
@@ -530,7 +533,7 @@ static void handleChartJson(AsyncWebServerRequest *request) {
 // Template preprocessor for main view - index.html, about and perhaps others
 //
 String About_parser(const String& var) {
-  DBG dbgLog(LOG_DEBUG,var.c_str());
+  DBG dbgLog(LOG_DEBUG, "[HTTP] About template var: %s\n", var.c_str());
   if (var == "VERSION")
     return http_fmt("%s %s", PVer, PDate);
   return String();
@@ -625,7 +628,7 @@ static char upload_path[MAX_FILENAME + 1];
     g_upload_prog_err = 0;
     abort = false;
     snprintf(upload_path, sizeof(upload_path), "%s/%s", PRG_Directory, filename.c_str());
-    DBG dbgLog(LOG_INFO,"UploadStart: %s\n", upload_path);
+    DBG dbgLog(LOG_INFO,"[HTTP] UploadStart: %s\n", upload_path);
     
     // Check if declared file size in header is not too large
     if(request->hasHeader("Content-Length")){
@@ -710,7 +713,7 @@ boolean save=false;
       }else if(p->name().equalsIgnoreCase("update")){
         continue;
       }else if(!Change_prefs_value(p->name(),p->value())){
-        DBG dbgLog(LOG_DEBUG,"[HTTP]!!! We have post error for %s with '%s'\n",p->name().c_str(),p->value().c_str());
+        DBG dbgLog(LOG_DEBUG,"[HTTP] Prefs POST error for %s with '%s'\n",p->name().c_str(),p->value().c_str());
         // we have some errors add new field to error list
         if(Errors!=NULL){
           DBG dbgLog(LOG_DEBUG,"[HTTP] Realloc call of size %d\n",(strlen(Errors)+p->name().length()+3)*sizeof(char));
