@@ -265,7 +265,7 @@ Peer to the browser UI — stable JSON, not HTML form fields. Auth: HTTP Basic (
 
 - `GET /api/v1/telemetry` — same JSON as `/status`
 - `GET /api/v1/run` — run name/state/step/timestamps
-- `GET /api/v1/programs` — `{programs:[{name,bytes,sel},…]}` from the on-device index
+- `GET /api/v1/programs` — `{programs:[{file,name,description,bytes,sel},…]}` from the on-device index (`file` is the LittleFS filename; `name`/`description` come from the program JSON)
 
 **Still reserved (not implemented yet)**
 

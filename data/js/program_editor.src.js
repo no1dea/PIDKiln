@@ -110,6 +110,9 @@
     var issues = [];
     if (!p || typeof p !== "object") return ["bad program"];
     if (p.schema !== SCHEMA) issues.push("bad schema");
+    var pname = p.name != null ? String(p.name).trim() : "";
+    if (!pname) issues.push("need name");
+    else if (pname.length > 31) issues.push("name too long");
     if (!Array.isArray(p.steps) || !p.steps.length) issues.push("need steps");
     if (p.steps && p.steps.length > MAX_STEPS) issues.push("too many steps");
     if (p.steps) {
@@ -562,7 +565,9 @@
 
   function serializeProgram(prog) {
     var out = { schema: SCHEMA };
-    if (prog.name) out.name = String(prog.name).slice(0, 31);
+    out.name = String(prog.name || "")
+      .trim()
+      .slice(0, 31);
     if (prog.description) out.description = String(prog.description).slice(0, 159);
     if (prog.assume_start_c != null && prog.assume_start_c !== "")
       out.assume_start_c = +prog.assume_start_c;

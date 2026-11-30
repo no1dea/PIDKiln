@@ -15,6 +15,55 @@ static void api_send_json(AsyncWebServerRequest *request, int code, const char *
   request->send(r);
 }
 
+/* Minimal JSON string escape into dst; returns false if truncated. */
+static bool api_json_escape(char *dst, size_t dst_sz, const char *src) {
+  if (!dst || dst_sz == 0)
+    return false;
+  size_t o = 0;
+  if (!src)
+    src = "";
+  while (*src) {
+    char c = *src++;
+    const char *rep = NULL;
+    if (c == '"' || c == '\\') {
+      if (o + 2 >= dst_sz) {
+        dst[0] = '\0';
+        return false;
+      }
+      dst[o++] = '\\';
+      dst[o++] = c;
+      continue;
+    }
+    if (c == '\n')
+      rep = "\\n";
+    else if (c == '\r')
+      rep = "\\r";
+    else if (c == '\t')
+      rep = "\\t";
+    else if ((unsigned char)c < 0x20) {
+      /* skip other controls */
+      continue;
+    }
+    if (rep) {
+      size_t rl = strlen(rep);
+      if (o + rl >= dst_sz) {
+        dst[0] = '\0';
+        return false;
+      }
+      memcpy(dst + o, rep, rl);
+      o += rl;
+      continue;
+    }
+    if (o + 1 >= dst_sz) {
+      dst[0] = '\0';
+      return false;
+    }
+    dst[o++] = c;
+  }
+  dst[o] = '\0';
+  return true;
+}
+
 static void api_err(AsyncWebServerRequest *request, int code, const char *err,
                     const char *msg) {
   char buf[128];
@@ -52,12 +101,10 @@ static void api_get_status(AsyncWebServerRequest *request) {
   if (heat_pct > 100)
     heat_pct = 100;
 
-  char name[MAX_PROGNAME + 1];
+  char name[PIDKILN_PROGRAM_NAME_MAX * 2];
   name[0] = '\0';
-  if (Program_run_name && Program_run_name[0]) {
-    strncpy(name, Program_run_name, MAX_PROGNAME);
-    name[MAX_PROGNAME] = '\0';
-  }
+  if (Program_run_name && Program_run_name[0])
+    api_json_escape(name, sizeof(name), Program_run_name);
 
   char buf[512];
   int n = snprintf(
@@ -241,12 +288,10 @@ static void api_get_run(AsyncWebServerRequest *request) {
   KilnTelemetry t;
   Kiln_ReadTelemetry(&t);
 
-  char name[MAX_PROGNAME + 1];
+  char name[PIDKILN_PROGRAM_NAME_MAX * 2];
   name[0] = '\0';
-  if (Program_run_name && Program_run_name[0]) {
-    strncpy(name, Program_run_name, MAX_PROGNAME);
-    name[MAX_PROGNAME] = '\0';
-  }
+  if (Program_run_name && Program_run_name[0])
+    api_json_escape(name, sizeof(name), Program_run_name);
 
   char buf[320];
   snprintf(buf, sizeof(buf),
@@ -279,9 +324,16 @@ static void api_get_programs(AsyncWebServerRequest *request) {
     if (!first)
       response->print(",");
     first = false;
-    response->printf("{\"name\":\"%s\",\"bytes\":%u,\"sel\":%u}",
-                     Programs_DIR[a].filename, (unsigned)Programs_DIR[a].filesize,
-                     (unsigned)Programs_DIR[a].sel);
+    char file_esc[MAX_PROGNAME * 2 + 8];
+    char name_esc[PIDKILN_PROGRAM_NAME_MAX * 2];
+    char desc_esc[PIDKILN_PROGRAM_DESC_MAX * 2];
+    api_json_escape(file_esc, sizeof(file_esc), Programs_DIR[a].filename);
+    api_json_escape(name_esc, sizeof(name_esc), Programs_DIR[a].name);
+    api_json_escape(desc_esc, sizeof(desc_esc), Programs_DIR[a].description);
+    response->printf(
+        "{\"file\":\"%s\",\"name\":\"%s\",\"description\":\"%s\",\"bytes\":%u,\"sel\":%u}",
+        file_esc, name_esc, desc_esc, (unsigned)Programs_DIR[a].filesize,
+        (unsigned)Programs_DIR[a].sel);
   }
   response->print("]}");
   request->send(response);

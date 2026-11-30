@@ -346,6 +346,8 @@ uint8_t Load_LOGS_Dir() {
     strcpy(Logs_DIR[Logs_DIR_size].filename, tmp);
     Logs_DIR[Logs_DIR_size].filesize = file.size();
     Logs_DIR[Logs_DIR_size].sel = 0;
+    Logs_DIR[Logs_DIR_size].name[0] = '\0';
+    Logs_DIR[Logs_DIR_size].description[0] = '\0';
 
     DBG dbgLog(LOG_DEBUG, "[LOG] FName: %s\t FSize:%d\tSel:%d\n",
                Logs_DIR[Logs_DIR_size].filename, Logs_DIR[Logs_DIR_size].filesize,

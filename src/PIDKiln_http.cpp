@@ -373,33 +373,37 @@ static bool stream_listing_template(AsyncResponseStream *response, const char *p
   return stream_fs_after(response, path, at + mlen);
 }
 
+static void write_size_with_unit(AsyncResponseStream *response, uint16_t bytes) {
+  if (bytes < 999)
+    response->printf("%u B", (unsigned)bytes);
+  else
+    response->printf("%u KiB", (unsigned)(bytes / 1024));
+}
+
 static void write_program_rows(AsyncResponseStream *response) {
   for (uint16_t a = 0; a < Programs_DIR_size; a++) {
     char path[64];
-    char desc[128];
+    const char *display_name =
+        Programs_DIR[a].name[0] ? Programs_DIR[a].name : Programs_DIR[a].filename;
     snprintf(path, sizeof(path), "%s/%s", PRG_Directory, Programs_DIR[a].filename);
-    response->print(F("<tr><td><img src=\"/icons/heat.png\" alt=\"\"></td><td><a href=\""));
-    html_escape_write(response, path);
-    response->print(F("\" target=\"_blank\">"));
-    html_escape_write(response, Programs_DIR[a].filename);
-    response->print(F("</a></td><td>"));
-    response->printf("%u", Programs_DIR[a].filesize);
+    response->print(F("<tr><td><img src=\"/icons/heat.png\" alt=\"\"></td><td>"));
+    html_escape_write(response, display_name);
     response->print(F("</td><td>"));
-    File file = LittleFS.open(path, "r");
-    if (file) {
-      read_first_line(file, desc, sizeof(desc));
-      file.close();
-      html_escape_write(response, desc);
-    } else {
-      response->print(F("Error opening file to read description"));
-    }
+    write_size_with_unit(response, Programs_DIR[a].filesize);
+    response->print(F("</td><td>"));
+    if (Programs_DIR[a].description[0])
+      html_escape_write(response, Programs_DIR[a].description);
     response->print(F("</td><td><a href=\"/program_edit.html?prog="));
     html_escape_write(response, Programs_DIR[a].filename);
     response->print(F("\">edit</a></td><td><a href=\"/load.html?prog_name="));
     html_escape_write(response, Programs_DIR[a].filename);
     response->print(F("\">load</a></td><td><a href=\"/delete.html?prog_name="));
     html_escape_write(response, Programs_DIR[a].filename);
-    response->print(F("\">delete</a></td></tr>\n"));
+    response->print(F("\">delete</a></td><td><a href=\""));
+    html_escape_write(response, path);
+    response->print(F("\" download=\""));
+    html_escape_write(response, Programs_DIR[a].filename);
+    response->print(F("\">download</a></td></tr>\n"));
   }
 }
 

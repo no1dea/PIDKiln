@@ -26,8 +26,12 @@ char msg[MAX_CHARS_PL];
   DBG dbgLog(LOG_DEBUG,"[LCD] Start pos:%d, sel_prg:%d, max_lines:%d\n",start_pos,sel,max_lines);
   
   for(start_pos; start_pos<max_lines && start_pos<Programs_DIR_size; start_pos++){
-    if(Programs_DIR[start_pos].filesize<999) snprintf(msg, sizeof(msg),"%-15.15s %3db",Programs_DIR[start_pos].filename,Programs_DIR[start_pos].filesize);
-    else snprintf(msg, sizeof(msg),"%-15.15s %2dkb",Programs_DIR[start_pos].filename,(int)(Programs_DIR[start_pos].filesize/1024));
+    const char *label = Programs_DIR[start_pos].name[0] ? Programs_DIR[start_pos].name
+                                                        : Programs_DIR[start_pos].filename;
+    if(Programs_DIR[start_pos].filesize<999)
+      snprintf(msg, sizeof(msg),"%-15.15s %3d B",label,Programs_DIR[start_pos].filesize);
+    else
+      snprintf(msg, sizeof(msg),"%-15.15s %2d KiB",label,(int)(Programs_DIR[start_pos].filesize/1024));
     DBG dbgLog(LOG_INFO,"[LCD] Program list:%s: sel:%d\n",msg,Programs_DIR[start_pos].sel);
     if(Programs_DIR[start_pos].sel){
       u8g2.setDrawColor(1);
@@ -186,7 +190,11 @@ char msg[125],rest[125];  // this should be 5 lines with 125 chars..  it should 
     u8g2.drawBox(0,0, SCREEN_W , chh+2);
     y+=chh;
     u8g2.setDrawColor(0);
-    snprintf(msg, sizeof(msg),"Name: %s",Programs_DIR[sel].filename);
+    {
+      const char *label = Programs_DIR[sel].name[0] ? Programs_DIR[sel].name
+                                                    : Programs_DIR[sel].filename;
+      snprintf(msg, sizeof(msg),"Name: %s",label);
+    }
     return_LCD_string(msg,rest,-4);
     u8g2.drawStr(x,y,msg);
     u8g2.setDrawColor(1);
@@ -203,13 +211,15 @@ char msg[125],rest[125];  // this should be 5 lines with 125 chars..  it should 
         return;
       }else prog_menu=0;
 
-    strcpy(msg,Program_desc.c_str());   // Show program description - 3 lines max
-    err=0; // reusage
-    while(return_LCD_string(msg,rest,-4) && (err++<3)){
+    if(Program_desc.length()){   // Show program description - 3 lines max; skip if empty
+      strcpy(msg,Program_desc.c_str());
+      err=0; // reusage
+      while(return_LCD_string(msg,rest,-4) && (err++<3)){
+        u8g2.drawStr(x,y+=chh,msg);
+        strcpy(msg,rest);
+      }
       u8g2.drawStr(x,y+=chh,msg);
-      strcpy(msg,rest);
     }
-    u8g2.drawStr(x,y+=chh,msg);
     
     y+=2; // +small space
     uint16_t max_t=0,total_t=0;     // calculate max temp and total time

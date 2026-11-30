@@ -156,6 +156,8 @@ const char *Program_error_name(uint8_t err);
 
 struct DIRECTORY {
   char filename[MAX_PROGNAME + 1];
+  char name[PIDKILN_PROGRAM_NAME_MAX];
+  char description[PIDKILN_PROGRAM_DESC_MAX];
   uint16_t filesize;
   uint8_t sel;
 };

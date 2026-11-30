@@ -40,13 +40,11 @@ File prg;
   if(file){  // if function got an argument - this can happen if you want to validate new program uploaded by http
     sprintf(file_path,"%s/%s",PRG_Directory,file);
     DBG dbgLog(LOG_DEBUG,"[PRG] Got pointer to load:'%s'\n",file);
-    Program_name=String(file);
   }else{
     if((sel=Find_selected_program())<0) return Cleanup_program(PIDKILN_PRG_ERR_IO);
     sprintf(file_path,"%s/%s",PRG_Directory,Programs_DIR[sel].filename);
-    Program_name=String(Programs_DIR[sel].filename);
   }
-  DBG dbgLog(LOG_INFO,"[PRG] Load program name: '%s'\n",file_path);
+  DBG dbgLog(LOG_INFO,"[PRG] Load program path: '%s'\n",file_path);
 
   prg = LittleFS.open(file_path,"r");
   if(!prg) return Cleanup_program(PIDKILN_PRG_ERR_IO);
@@ -73,6 +71,7 @@ File prg;
   if(err) return Cleanup_program((uint8_t)err);
 
   Program_size = 0;
+  Program_name = String(parsed.name);
   Program_desc = String(parsed.description);
   for(unsigned a = 0; a < parsed.size; a++){
     Program[a].temp = parsed.steps[a].temp;
@@ -127,9 +126,30 @@ File dir,file;
     strcpy(Programs_DIR[Programs_DIR_size].filename,tmp);
     Programs_DIR[Programs_DIR_size].filesize=file.size();
     Programs_DIR[Programs_DIR_size].sel=0;
-    
-    DBG dbgLog(LOG_DEBUG,"[PRG] FName: %s\t FSize:%d\tSel:%d\n",Programs_DIR[Programs_DIR_size].filename,Programs_DIR[Programs_DIR_size].filesize,Programs_DIR[Programs_DIR_size].sel);
-    
+    Programs_DIR[Programs_DIR_size].name[0]='\0';
+    Programs_DIR[Programs_DIR_size].description[0]='\0';
+
+    size_t fsize = file.size();
+    if(fsize > 0 && fsize <= (size_t)MAX_Prog_File_Size){
+      char *metabuf = (char *)MALLOC(fsize + 1);
+      if(metabuf){
+        size_t got = file.readBytes(metabuf, fsize);
+        metabuf[got] = '\0';
+        PIDKiln_program_meta_from_json(metabuf, got,
+                                       Programs_DIR[Programs_DIR_size].name,
+                                       sizeof(Programs_DIR[Programs_DIR_size].name),
+                                       Programs_DIR[Programs_DIR_size].description,
+                                       sizeof(Programs_DIR[Programs_DIR_size].description));
+        free(metabuf);
+      }
+    }
+
+    DBG dbgLog(LOG_DEBUG,"[PRG] FName: %s\t Name:%s\t FSize:%d\tSel:%d\n",
+               Programs_DIR[Programs_DIR_size].filename,
+               Programs_DIR[Programs_DIR_size].name,
+               Programs_DIR[Programs_DIR_size].filesize,
+               Programs_DIR[Programs_DIR_size].sel);
+
     Programs_DIR_size++;
   }
   dir.close();

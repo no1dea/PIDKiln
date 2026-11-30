@@ -4,7 +4,7 @@
   "title": "pidkiln.program/v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "steps"],
+  "required": ["schema", "name", "steps"],
   "properties": {
     "schema": {
       "const": "pidkiln.program/v1"

@@ -98,15 +98,26 @@ int PIDKiln_parse_program_json(const char *json, size_t len, uint16_t max_temp,
   if (!schema || strcmp(schema, PIDKILN_PROGRAM_SCHEMA_V1) != 0)
     return PIDKILN_PRG_ERR_JSON;
 
-  if (doc["name"].is<const char *>())
-    copy_cstr_limited(out->name, sizeof(out->name), doc["name"].as<const char *>());
+  if (!doc["name"].is<const char *>())
+    return PIDKILN_PRG_ERR_JSON;
+  copy_cstr_limited(out->name, sizeof(out->name), doc["name"].as<const char *>());
+  /* Trim leading/trailing whitespace; empty name is invalid. */
+  {
+    char *n = out->name;
+    while (*n == ' ' || *n == '\t' || *n == '\r' || *n == '\n')
+      n++;
+    if (n != out->name)
+      memmove(out->name, n, strlen(n) + 1);
+    size_t nl = strlen(out->name);
+    while (nl > 0 && (out->name[nl - 1] == ' ' || out->name[nl - 1] == '\t' ||
+                      out->name[nl - 1] == '\r' || out->name[nl - 1] == '\n'))
+      out->name[--nl] = '\0';
+    if (!out->name[0])
+      return PIDKILN_PRG_ERR_JSON;
+  }
   if (doc["description"].is<const char *>())
     copy_cstr_limited(out->description, sizeof(out->description),
                       doc["description"].as<const char *>());
-  if (!out->description[0] && out->name[0])
-    copy_cstr_limited(out->description, sizeof(out->description), out->name);
-  if (!out->description[0])
-    copy_cstr_limited(out->description, sizeof(out->description), "No description");
 
   if (!doc["assume_start_c"].isNull()) {
     if (!doc["assume_start_c"].is<int>())
@@ -186,6 +197,26 @@ int PIDKiln_parse_program_json(const char *json, size_t len, uint16_t max_temp,
   }
 
   return PIDKILN_PRG_OK;
+}
+
+int PIDKiln_program_meta_from_json(const char *json, size_t len, char *name_out,
+                                   size_t name_cap, char *desc_out, size_t desc_cap) {
+  if (name_out && name_cap)
+    name_out[0] = '\0';
+  if (desc_out && desc_cap)
+    desc_out[0] = '\0';
+  if (!json || len == 0)
+    return 0;
+
+  JsonDocument doc;
+  if (deserializeJson(doc, json, len))
+    return 0;
+
+  if (name_out && name_cap && doc["name"].is<const char *>())
+    copy_cstr_limited(name_out, name_cap, doc["name"].as<const char *>());
+  if (desc_out && desc_cap && doc["description"].is<const char *>())
+    copy_cstr_limited(desc_out, desc_cap, doc["description"].as<const char *>());
+  return 1;
 }
 
 int PIDKiln_inline_comment_pos(const char *line) {

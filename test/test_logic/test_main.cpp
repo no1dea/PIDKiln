@@ -42,6 +42,7 @@ static void test_rate_to_togo(void) {
 static void test_parse_json_ramp_min(void) {
   const char *json = "{"
                      "\"schema\":\"pidkiln.program/v1\","
+                     "\"name\":\"unit_ramp\","
                      "\"description\":\"unit test\","
                      "\"steps\":[{\"target_c\":95,\"ramp_min\":30,\"hold_min\":20},"
                      "{\"target_c\":134,\"ramp_min\":20,\"hold_min\":30}]"
@@ -49,6 +50,8 @@ static void test_parse_json_ramp_min(void) {
   PIDKiln_ProgramParsed out;
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_OK,
                         PIDKiln_parse_program_json(json, strlen(json), 1350, NULL, &out));
+  TEST_ASSERT_EQUAL_STRING("unit_ramp", out.name);
+  TEST_ASSERT_EQUAL_STRING("unit test", out.description);
   TEST_ASSERT_EQUAL_UINT(2, out.size);
   TEST_ASSERT_EQUAL_UINT16(95, out.steps[0].temp);
   TEST_ASSERT_EQUAL_UINT16(30, out.steps[0].togo);
@@ -62,6 +65,7 @@ static void test_parse_json_ramp_min(void) {
 static void test_parse_json_rate_with_assume_start(void) {
   const char *json = "{"
                      "\"schema\":\"pidkiln.program/v1\","
+                     "\"name\":\"rate_assume\","
                      "\"assume_start_c\":25,"
                      "\"steps\":[{\"target_c\":45,\"rate_c_per_h\":240,\"hold_min\":5},"
                      "{\"target_c\":30,\"rate_c_per_h\":180,\"hold_min\":5}]"
@@ -70,6 +74,7 @@ static void test_parse_json_rate_with_assume_start(void) {
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_OK,
                         PIDKiln_parse_program_json(json, strlen(json), 1350, NULL, &out));
   TEST_ASSERT_EQUAL_UINT(2, out.size);
+  TEST_ASSERT_EQUAL_STRING("", out.description);
   TEST_ASSERT_TRUE(out.has_assume_start);
   TEST_ASSERT_EQUAL_INT16(25, out.assume_start_c);
   /* |45-25|/240*60 = 5 min */
@@ -83,6 +88,7 @@ static void test_parse_json_rate_with_assume_start(void) {
 static void test_parse_json_rate_step0_unresolved_without_start(void) {
   const char *json = "{"
                      "\"schema\":\"pidkiln.program/v1\","
+                     "\"name\":\"rate_unresolved\","
                      "\"steps\":[{\"target_c\":45,\"rate_c_per_h\":240,\"hold_min\":5}]"
                      "}";
   PIDKiln_ProgramParsed out;
@@ -98,6 +104,7 @@ static void test_parse_json_rate_step0_unresolved_without_start(void) {
 static void test_parse_json_rate_with_measured_start(void) {
   const char *json = "{"
                      "\"schema\":\"pidkiln.program/v1\","
+                     "\"name\":\"rate_measured\","
                      "\"assume_start_c\":99,"
                      "\"steps\":[{\"target_c\":45,\"rate_c_per_h\":240,\"hold_min\":5}]"
                      "}";
@@ -111,10 +118,10 @@ static void test_parse_json_rate_with_measured_start(void) {
 
 static void test_parse_json_rejects_both_or_neither_ramp(void) {
   PIDKiln_ProgramParsed out;
-  const char *both = "{\"schema\":\"pidkiln.program/v1\",\"steps\":["
-                     "{\"target_c\":95,\"ramp_min\":30,\"rate_c_per_h\":100,\"hold_min\":20}]}";
-  const char *neither = "{\"schema\":\"pidkiln.program/v1\",\"steps\":["
-                        "{\"target_c\":95,\"hold_min\":20}]}";
+  const char *both = "{\"schema\":\"pidkiln.program/v1\",\"name\":\"both\","
+                     "\"steps\":[{\"target_c\":95,\"ramp_min\":30,\"rate_c_per_h\":100,\"hold_min\":20}]}";
+  const char *neither = "{\"schema\":\"pidkiln.program/v1\",\"name\":\"neither\","
+                        "\"steps\":[{\"target_c\":95,\"hold_min\":20}]}";
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_STEP,
                         PIDKiln_parse_program_json(both, strlen(both), 1350, NULL, &out));
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_STEP,
@@ -123,14 +130,22 @@ static void test_parse_json_rejects_both_or_neither_ramp(void) {
 
 static void test_parse_json_rejects_hot_and_bad_schema(void) {
   PIDKiln_ProgramParsed out;
-  const char *hot = "{\"schema\":\"pidkiln.program/v1\",\"steps\":["
-                    "{\"target_c\":1360,\"ramp_min\":10,\"hold_min\":0}]}";
+  const char *hot = "{\"schema\":\"pidkiln.program/v1\",\"name\":\"hot\","
+                    "\"steps\":[{\"target_c\":1360,\"ramp_min\":10,\"hold_min\":0}]}";
   const char *bad =
-      "{\"schema\":\"other\",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
+      "{\"schema\":\"other\",\"name\":\"x\",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
+  const char *noname =
+      "{\"schema\":\"pidkiln.program/v1\",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
+  const char *emptyname =
+      "{\"schema\":\"pidkiln.program/v1\",\"name\":\"  \",\"steps\":[{\"target_c\":10,\"ramp_min\":1,\"hold_min\":0}]}";
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_TEMP,
                         PIDKiln_parse_program_json(hot, strlen(hot), 1350, NULL, &out));
   TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_JSON,
                         PIDKiln_parse_program_json(bad, strlen(bad), 1350, NULL, &out));
+  TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_JSON,
+                        PIDKiln_parse_program_json(noname, strlen(noname), 1350, NULL, &out));
+  TEST_ASSERT_EQUAL_INT(PIDKILN_PRG_ERR_JSON,
+                        PIDKiln_parse_program_json(emptyname, strlen(emptyname), 1350, NULL, &out));
 }
 
 static void test_parse_sample_program1_json(void) {
@@ -187,6 +202,23 @@ static void test_can_add_program_step(void) {
   TEST_ASSERT_FALSE(PIDKiln_can_add_program_step(41, 40));
 }
 
+static void test_program_meta_from_json(void) {
+  char name[PIDKILN_PROGRAM_NAME_MAX];
+  char desc[PIDKILN_PROGRAM_DESC_MAX];
+  const char *json = "{\"schema\":\"pidkiln.program/v1\",\"name\":\"meta\","
+                     "\"description\":\"hello\",\"steps\":[]}";
+  TEST_ASSERT_TRUE(
+      PIDKiln_program_meta_from_json(json, strlen(json), name, sizeof(name), desc, sizeof(desc)));
+  TEST_ASSERT_EQUAL_STRING("meta", name);
+  TEST_ASSERT_EQUAL_STRING("hello", desc);
+  const char *nodesc = "{\"name\":\"only\"}";
+  TEST_ASSERT_TRUE(PIDKiln_program_meta_from_json(nodesc, strlen(nodesc), name, sizeof(name),
+                                                  desc, sizeof(desc)));
+  TEST_ASSERT_EQUAL_STRING("only", name);
+  TEST_ASSERT_EQUAL_STRING("", desc);
+  TEST_ASSERT_FALSE(PIDKiln_program_meta_from_json("{", 1, name, sizeof(name), desc, sizeof(desc)));
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -208,5 +240,6 @@ int main(int argc, char **argv) {
   RUN_TEST(test_inline_comment_pos);
   RUN_TEST(test_prefs_split_kv);
   RUN_TEST(test_can_add_program_step);
+  RUN_TEST(test_program_meta_from_json);
   return UNITY_END();
 }
