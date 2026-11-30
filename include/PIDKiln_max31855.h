@@ -35,8 +35,7 @@ struct Max31855Sample {
 };
 
 /* Pack TC (°C/0.25) + CJ (°C/0.0625) + fault bits into one 32-bit word. */
-static inline uint32_t Max31855_Pack(int16_t tc_counts, int16_t cj_counts,
-                                     uint8_t fault_bits) {
+static inline uint32_t Max31855_Pack(int16_t tc_counts, int16_t cj_counts, uint8_t fault_bits) {
   uint32_t tc = ((uint32_t)(tc_counts & 0x3FFF)) << 18;
   uint32_t cj = ((uint32_t)(cj_counts & 0x0FFF)) << 4;
   uint32_t f = (uint32_t)(fault_bits & 0x07);
@@ -51,8 +50,7 @@ static inline bool Max31855_IsBusDead(uint32_t raw) {
   return raw == 0xFFFFFFFFu;
 }
 
-static inline Max31855Sample Max31855_Decode(uint32_t v,
-                                             uint8_t fault_mask = MAX31855_FAULT_ALL) {
+static inline Max31855Sample Max31855_Decode(uint32_t v, uint8_t fault_mask = MAX31855_FAULT_ALL) {
   Max31855Sample s;
   s.raw = v;
   s.fault = (uint8_t)(v & 0x07);
@@ -186,8 +184,8 @@ static inline uint32_t Max31855_SpiRead32(SPIClass *spi, uint8_t cs) {
     buf[i] = spi->transfer(0);
   digitalWrite(cs, HIGH);
   spi->endTransaction();
-  return ((uint32_t)buf[0] << 24) | ((uint32_t)buf[1] << 16) |
-         ((uint32_t)buf[2] << 8) | (uint32_t)buf[3];
+  return ((uint32_t)buf[0] << 24) | ((uint32_t)buf[1] << 16) | ((uint32_t)buf[2] << 8) |
+         (uint32_t)buf[3];
 }
 
 static inline Max31855Sample Max31855_Read(SPIClass *spi, uint8_t cs,

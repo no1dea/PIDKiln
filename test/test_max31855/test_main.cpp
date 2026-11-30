@@ -25,12 +25,9 @@ static void test_positive_tc_fractional(void) {
   TEST_ASSERT_TRUE(s25.ok);
   TEST_ASSERT_FLOAT_WITHIN(TC_EPS, 25.0f, (float)s25.tc_c);
 
-  TEST_ASSERT_FLOAT_WITHIN(TC_EPS, 0.25f,
-                           (float)Max31855_Decode(Max31855_Pack(1, 0, 0)).tc_c);
-  TEST_ASSERT_FLOAT_WITHIN(TC_EPS, 0.50f,
-                           (float)Max31855_Decode(Max31855_Pack(2, 0, 0)).tc_c);
-  TEST_ASSERT_FLOAT_WITHIN(TC_EPS, 0.75f,
-                           (float)Max31855_Decode(Max31855_Pack(3, 0, 0)).tc_c);
+  TEST_ASSERT_FLOAT_WITHIN(TC_EPS, 0.25f, (float)Max31855_Decode(Max31855_Pack(1, 0, 0)).tc_c);
+  TEST_ASSERT_FLOAT_WITHIN(TC_EPS, 0.50f, (float)Max31855_Decode(Max31855_Pack(2, 0, 0)).tc_c);
+  TEST_ASSERT_FLOAT_WITHIN(TC_EPS, 0.75f, (float)Max31855_Decode(Max31855_Pack(3, 0, 0)).tc_c);
 }
 
 static void test_negative_tc(void) {
@@ -97,15 +94,13 @@ static void test_fault_open(void) {
 }
 
 static void test_fault_short_gnd(void) {
-  Max31855Sample s =
-      Max31855_Decode(Max31855_Pack(0, 0, MAX31855_FAULT_SHORT_GND));
+  Max31855Sample s = Max31855_Decode(Max31855_Pack(0, 0, MAX31855_FAULT_SHORT_GND));
   assert_fault_nan_tc_cj_ok(s, MAX31855_FAULT_SHORT_GND);
   TEST_ASSERT_EQUAL_INT(MAX31855_STATUS_SHORT_GND, Max31855_Classify(s));
 }
 
 static void test_fault_short_vcc(void) {
-  Max31855Sample s =
-      Max31855_Decode(Max31855_Pack(0, 0, MAX31855_FAULT_SHORT_VCC));
+  Max31855Sample s = Max31855_Decode(Max31855_Pack(0, 0, MAX31855_FAULT_SHORT_VCC));
   assert_fault_nan_tc_cj_ok(s, MAX31855_FAULT_SHORT_VCC);
   TEST_ASSERT_EQUAL_INT(MAX31855_STATUS_SHORT_VCC, Max31855_Classify(s));
 }
@@ -135,14 +130,12 @@ static void test_fault_mask_none_ignores(void) {
 
 static void test_fault_mask_selective(void) {
   Max31855Sample ok =
-      Max31855_Decode(Max31855_Pack(40, 0, MAX31855_FAULT_SHORT_VCC),
-                      MAX31855_FAULT_OPEN);
+      Max31855_Decode(Max31855_Pack(40, 0, MAX31855_FAULT_SHORT_VCC), MAX31855_FAULT_OPEN);
   TEST_ASSERT_TRUE(ok.ok);
   TEST_ASSERT_FLOAT_WITHIN(TC_EPS, 10.0f, (float)ok.tc_c);
 
   Max31855Sample bad =
-      Max31855_Decode(Max31855_Pack(40, 0, MAX31855_FAULT_OPEN),
-                      MAX31855_FAULT_OPEN);
+      Max31855_Decode(Max31855_Pack(40, 0, MAX31855_FAULT_OPEN), MAX31855_FAULT_OPEN);
   TEST_ASSERT_FALSE(bad.ok);
   TEST_ASSERT_EQUAL_INT(MAX31855_STATUS_OPEN, Max31855_Classify(bad));
 }
@@ -157,8 +150,7 @@ static void test_bus_dead(void) {
   TEST_ASSERT_TRUE(isnan(s.tc_c));
   TEST_ASSERT_EQUAL_HEX32(0xFFFFFFFFu, s.raw);
   TEST_ASSERT_EQUAL_INT(MAX31855_STATUS_BUS_DEAD, Max31855_Classify(s));
-  TEST_ASSERT_EQUAL_INT(MAX31855_STATUS_BUS_DEAD,
-                        Max31855_ClassifyRaw(0xFFFFFFFFu));
+  TEST_ASSERT_EQUAL_INT(MAX31855_STATUS_BUS_DEAD, Max31855_ClassifyRaw(0xFFFFFFFFu));
 }
 
 static void test_all_zero_is_ok_not_bus_dead(void) {
@@ -182,8 +174,8 @@ static void test_fault_describe_single_and_multi(void) {
   Max31855_FaultDescribe(MAX31855_FAULT_SHORT_VCC, buf, sizeof(buf));
   TEST_ASSERT_EQUAL_STRING("short_vcc", buf);
 
-  Max31855_FaultDescribe(
-      (uint8_t)(MAX31855_FAULT_OPEN | MAX31855_FAULT_SHORT_GND), buf, sizeof(buf));
+  uint8_t open_gnd = (uint8_t)(MAX31855_FAULT_OPEN | MAX31855_FAULT_SHORT_GND);
+  Max31855_FaultDescribe(open_gnd, buf, sizeof(buf));
   TEST_ASSERT_NOT_NULL(strstr(buf, "open"));
   TEST_ASSERT_NOT_NULL(strstr(buf, "short_gnd"));
   TEST_ASSERT_NULL(strstr(buf, "short_vcc"));
@@ -197,14 +189,10 @@ static void test_fault_describe_single_and_multi(void) {
 static void test_status_names_stable(void) {
   TEST_ASSERT_EQUAL_STRING("ok", Max31855_StatusName(MAX31855_STATUS_OK));
   TEST_ASSERT_EQUAL_STRING("open", Max31855_StatusName(MAX31855_STATUS_OPEN));
-  TEST_ASSERT_EQUAL_STRING("short_gnd",
-                           Max31855_StatusName(MAX31855_STATUS_SHORT_GND));
-  TEST_ASSERT_EQUAL_STRING("short_vcc",
-                           Max31855_StatusName(MAX31855_STATUS_SHORT_VCC));
-  TEST_ASSERT_EQUAL_STRING("fault_multi",
-                           Max31855_StatusName(MAX31855_STATUS_FAULT_MULTI));
-  TEST_ASSERT_EQUAL_STRING("bus_dead",
-                           Max31855_StatusName(MAX31855_STATUS_BUS_DEAD));
+  TEST_ASSERT_EQUAL_STRING("short_gnd", Max31855_StatusName(MAX31855_STATUS_SHORT_GND));
+  TEST_ASSERT_EQUAL_STRING("short_vcc", Max31855_StatusName(MAX31855_STATUS_SHORT_VCC));
+  TEST_ASSERT_EQUAL_STRING("fault_multi", Max31855_StatusName(MAX31855_STATUS_FAULT_MULTI));
+  TEST_ASSERT_EQUAL_STRING("bus_dead", Max31855_StatusName(MAX31855_STATUS_BUS_DEAD));
 }
 
 static void test_unconnected_style_open(void) {
