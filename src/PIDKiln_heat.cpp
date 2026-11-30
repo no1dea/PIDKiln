@@ -1,13 +1,11 @@
 /*
 ** Core heater path: SSR1 + primary MAX31855
 */
-#include <Adafruit_MAX31855.h>
 #include <math.h>
 #include "PIDKiln.h"
-#include "PIDKiln_max31855_decode.h"
+#include "PIDKiln_max31855.h"
 
 SPIClass *ESP32_SPI = new SPIClass(HSPI);
-static Adafruit_MAX31855 *ThermocoupleA = nullptr;
 
 boolean SSR_On;
 
@@ -37,38 +35,53 @@ void Kiln_SetSSR(boolean on) {
     Disable_SSR();
 }
 
-static void Handle_ThermocoupleA_Fault(uint8_t err) {
-  if (err & MAX31855_FAULT_SHORT_VCC) {
-    DBG dbgLog(LOG_ERR, "[HEAT] ThermocoupleA short to VCC\n");
-  } else if (err & MAX31855_FAULT_SHORT_GND) {
-    DBG dbgLog(LOG_ERR, "[HEAT] ThermocoupleA short to GND\n");
-  } else if (err & MAX31855_FAULT_OPEN) {
-    DBG dbgLog(LOG_ERR, "[HEAT] ThermocoupleA not connected\n");
-  } else {
-    DBG dbgLog(LOG_ERR, "[HEAT] ThermocoupleA unknown error, check spi cable\n");
+static uint8_t Max31855A_AbortCode(Max31855Status st) {
+  switch (st) {
+  case MAX31855_STATUS_BUS_DEAD:
+    return PR_ERR_MAX31A_NC;
+  case MAX31855_STATUS_OPEN:
+    return PR_ERR_MAX31A_KPROBE;
+  default:
+    return PR_ERR_MAX31A_INT_ERR;
+  }
+}
+
+static void Handle_ThermocoupleA_Sample(const Max31855Sample &sample) {
+  Max31855Status st = Max31855_Classify(sample);
+  char fault_desc[48];
+  Max31855_FaultDescribe(sample.fault, fault_desc, sizeof(fault_desc));
+
+  if (st == MAX31855_STATUS_BUS_DEAD) {
+    DBG dbgLog(LOG_ERR,
+               "[HEAT] ThermocoupleA %s faults=%s raw=0x%08X cj=%.2f — abort NC\n",
+               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
+               sample.internal_c);
+    ABORT_Program(PR_ERR_MAX31A_NC);
+    return;
   }
 
-  if (TempA_errors < Prefs[PRF_ERROR_GRACE_COUNT].value.uint8) {
+  uint8_t grace = Prefs[PRF_ERROR_GRACE_COUNT].value.uint8;
+  if (TempA_errors < grace) {
     TempA_errors++;
-    DBG dbgLog(LOG_ERR, "[HEAT] ThermocoupleA error below grace threshold %d of %d\n",
-               TempA_errors, Prefs[PRF_ERROR_GRACE_COUNT].value.uint8);
+    DBG dbgLog(LOG_ERR,
+               "[HEAT] ThermocoupleA %s faults=%s raw=0x%08X cj=%.2f grace %d of %d\n",
+               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
+               sample.internal_c, TempA_errors, grace);
   } else {
-    ABORT_Program(PR_ERR_MAX31A_INT_ERR);
+    DBG dbgLog(LOG_ERR,
+               "[HEAT] ThermocoupleA %s faults=%s raw=0x%08X cj=%.2f — abort\n",
+               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
+               sample.internal_c);
+    ABORT_Program(Max31855A_AbortCode(st));
   }
 }
 
 void Update_TemperatureA() {
   uint8_t cs = Prefs[PRF_PIN_MAXCS1].value.uint8;
-  uint32_t raw = Max31855_SpiRead32(ESP32_SPI, cs);
-  Max31855Sample sample = Max31855_Decode(raw, MAX31855_FAULT_ALL);
+  Max31855Sample sample = Max31855_Read(ESP32_SPI, cs, MAX31855_FAULT_ALL);
 
   if (!sample.ok) {
-    if (sample.fault == 0 || sample.fault == MAX31855_FAULT_ALL) {
-      DBG dbgLog(LOG_ERR, "[HEAT] MAX31855 ThermocoupleA did not respond\n");
-      ABORT_Program(PR_ERR_MAX31A_NC);
-      return;
-    }
-    Handle_ThermocoupleA_Fault(sample.fault);
+    Handle_ThermocoupleA_Sample(sample);
     return;
   }
 
@@ -83,14 +96,9 @@ void Setup_Heat() {
   uint8_t ssr = Prefs[PRF_PIN_SSR1].value.uint8;
   uint8_t cs = Prefs[PRF_PIN_MAXCS1].value.uint8;
   pinMode(ssr, OUTPUT);
-  pinMode(cs, OUTPUT);
-  digitalWrite(cs, HIGH);
+  Max31855_Begin(cs);
   SSR_On = false;
   ESP32_SPI->begin(14, 12, 13);
-  ThermocoupleA = new Adafruit_MAX31855(cs, ESP32_SPI);
-  if (!ThermocoupleA->begin()) {
-    DBG dbgLog(LOG_ERR, "[HEAT] MAX31855 ThermocoupleA begin() failed\n");
-  }
 }
 
 void Setup_Addons() {

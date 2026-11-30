@@ -1,45 +1,61 @@
-#include <Adafruit_MAX31855.h>
 #include <math.h>
 #include "PIDKiln.h"
-#include "PIDKiln_max31855_decode.h"
+#include "PIDKiln_max31855.h"
 
 extern SPIClass *Kiln_Get_MAX_SPI();
 
-static Adafruit_MAX31855 *ThermocoupleB = nullptr;
+static bool housing_tc_ready = false;
 
-static void Handle_ThermocoupleB_Fault(uint8_t err) {
-  if (err & MAX31855_FAULT_SHORT_VCC) {
-    DBG dbgLog(LOG_ERR, "[HOUSING] ThermocoupleB short to VCC\n");
-  } else if (err & MAX31855_FAULT_SHORT_GND) {
-    DBG dbgLog(LOG_ERR, "[HOUSING] ThermocoupleB short to GND\n");
-  } else if (err & MAX31855_FAULT_OPEN) {
-    DBG dbgLog(LOG_ERR, "[HOUSING] ThermocoupleB not connected\n");
-  } else {
-    DBG dbgLog(LOG_ERR, "[HOUSING] ThermocoupleB unknown error\n");
+static uint8_t Max31855B_AbortCode(Max31855Status st) {
+  switch (st) {
+  case MAX31855_STATUS_BUS_DEAD:
+    return PR_ERR_MAX31B_NC;
+  case MAX31855_STATUS_OPEN:
+    return PR_ERR_MAX31B_KPROBE;
+  default:
+    return PR_ERR_MAX31B_INT_ERR;
+  }
+}
+
+static void Handle_ThermocoupleB_Sample(const Max31855Sample &sample) {
+  Max31855Status st = Max31855_Classify(sample);
+  char fault_desc[48];
+  Max31855_FaultDescribe(sample.fault, fault_desc, sizeof(fault_desc));
+
+  if (st == MAX31855_STATUS_BUS_DEAD) {
+    DBG dbgLog(LOG_ERR,
+               "[HOUSING] ThermocoupleB %s faults=%s raw=0x%08X cj=%.2f — abort NC\n",
+               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
+               sample.internal_c);
+    ABORT_Program(PR_ERR_MAX31B_NC);
+    return;
   }
 
-  if (TempB_errors < Prefs[PRF_ERROR_GRACE_COUNT].value.uint8) {
+  uint8_t grace = Prefs[PRF_ERROR_GRACE_COUNT].value.uint8;
+  if (TempB_errors < grace) {
     TempB_errors++;
+    DBG dbgLog(LOG_ERR,
+               "[HOUSING] ThermocoupleB %s faults=%s raw=0x%08X cj=%.2f grace %d of %d\n",
+               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
+               sample.internal_c, TempB_errors, grace);
   } else {
-    ABORT_Program(PR_ERR_MAX31B_INT_ERR);
+    DBG dbgLog(LOG_ERR,
+               "[HOUSING] ThermocoupleB %s faults=%s raw=0x%08X cj=%.2f — abort\n",
+               Max31855_StatusName(st), fault_desc, (unsigned)sample.raw,
+               sample.internal_c);
+    ABORT_Program(Max31855B_AbortCode(st));
   }
 }
 
 void Update_TemperatureB() {
-  if (!ThermocoupleB)
+  if (!housing_tc_ready)
     return;
 
   uint8_t cs = Prefs[PRF_PIN_MAXCS2].value.uint8;
-  uint32_t raw = Max31855_SpiRead32(Kiln_Get_MAX_SPI(), cs);
-  Max31855Sample sample = Max31855_Decode(raw, MAX31855_FAULT_ALL);
+  Max31855Sample sample = Max31855_Read(Kiln_Get_MAX_SPI(), cs, MAX31855_FAULT_ALL);
 
   if (!sample.ok) {
-    if (sample.fault == 0 || sample.fault == MAX31855_FAULT_ALL) {
-      DBG dbgLog(LOG_ERR, "[HOUSING] MAX31855 ThermocoupleB did not respond\n");
-      ABORT_Program(PR_ERR_MAX31B_NC);
-      return;
-    }
-    Handle_ThermocoupleB_Fault(sample.fault);
+    Handle_ThermocoupleB_Sample(sample);
     return;
   }
 
@@ -52,10 +68,6 @@ void Update_TemperatureB() {
 
 void Setup_Housing_TC() {
   uint8_t cs = Prefs[PRF_PIN_MAXCS2].value.uint8;
-  pinMode(cs, OUTPUT);
-  digitalWrite(cs, HIGH);
-  ThermocoupleB = new Adafruit_MAX31855(cs, Kiln_Get_MAX_SPI());
-  if (!ThermocoupleB->begin()) {
-    DBG dbgLog(LOG_ERR, "[HOUSING] MAX31855 ThermocoupleB begin() failed\n");
-  }
+  Max31855_Begin(cs);
+  housing_tc_ready = true;
 }

@@ -1,3 +1,8 @@
+1.6 (2026.11.30)
+- in-tree MAX31855 driver (include/PIDKiln_max31855.h): single-SPI sample, fault classify/describe, bus-dead detect
+- drop Adafruit MAX31855 + BusIO deps; heat/housing map open→KPROBE, shorts/multi→INT_ERR, bus-dead→NC
+- Unity native suite test_max31855 for decode/fault/classify coverage
+
 1.6 (2026.11.17)
 - programs use pidkiln.program/v1 JSON (ArduinoJson); ramp_min or rate_c_per_h per step; legacy .txt removed
 - expand KilnTelemetry snapshot (PID/step/ETA fields); HTTP JSON reads via snapshot only
