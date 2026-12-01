@@ -237,6 +237,8 @@ void Load_program_to_run(){
   strcpy(Program_run_name,Program_name.c_str());
   Program_run_size=Program_size;
   Program_run_state=PR_READY;
+  Activity_Note("Program loaded: %s (%u steps)",
+                Program_run_name ? Program_run_name : "", (unsigned)Program_run_size);
 }
 
 
@@ -280,6 +282,8 @@ byte Cleanup_program(byte err){
     Program_rate_c_per_h[a]=0;
   }
   DBG dbgLog(LOG_INFO,"[PRG] Cleaning up program with error %d\n",err);
+  if (err)
+    Activity_Note("Program load failed (%u)", (unsigned)err);
   return err;
 }
 
@@ -300,6 +304,8 @@ char file[32];
 void END_Program(){
 
   DBG dbgLog(LOG_INFO,"[PRG] Ending program cleanly\n");
+  if (!Program_error)
+    Activity_Note("Program ended at %.1fC", kiln_temp);
   Program_run_state=PR_ENDED;
   KilnPID.SetMode(MANUAL);
   Kiln_SetSSR(false);
@@ -323,6 +329,8 @@ void ABORT_Program(uint8_t error){
     Program_error=error;
     DBG dbgLog(LOG_ERR,"[PRG] Abort: %s (%u)\n", Program_error_name(Program_error),
                (unsigned)Program_error);
+    Activity_Note("Program aborted: %s at %.1fC", Program_error_name(Program_error),
+                  kiln_temp);
     END_Program();
     Program_run_state=PR_ABORTED;
     START_Alarm();
@@ -333,14 +341,20 @@ void ABORT_Program(uint8_t error){
 // Pause program. We are keeping current temperature and wait until it's resumed
 //
 void PAUSE_Program(){
-  if(Program_run_state==PR_RUNNING) Program_run_state=PR_PAUSED;
+  if(Program_run_state==PR_RUNNING){
+    Program_run_state=PR_PAUSED;
+    Activity_Note("Program paused");
+  }
 }
 
 
 // Resume pasued program.
 //
 void RESUME_Program(){
-  if(Program_run_state==PR_PAUSED) Program_run_state=PR_RUNNING;
+  if(Program_run_state==PR_PAUSED){
+    Program_run_state=PR_RUNNING;
+    Activity_Note("Program resumed");
+  }
 }
 
 
@@ -415,6 +429,15 @@ static uint16_t cnt1=1;
   else if(rc==PIDKILN_FSM_TICK_ETA_DWELL)
     Program_recalculate_ETA(true);
 
+  static int logged_step = -2;
+  if (prg_start)
+    logged_step = -2;
+  if (Program_run_step != logged_step) {
+    logged_step = Program_run_step;
+    if (Program_run_step >= 0)
+      Activity_Note("Step %d of %u", Program_run_step + 1, (unsigned)Program_run_size);
+  }
+
   DBG dbgLog(LOG_DEBUG,"[PRG] Curr temp: %.0f, Set_temp: %.0f, Incr: %.2f Pid_out:%.2f Step: %d\n",
              kiln_temp, set_temp, temp_incr, pid_out*PID_WINDOW_DIVIDER, Program_run_step);
 }
@@ -438,6 +461,8 @@ void START_Program(){
 
   DBG dbgLog(LOG_INFO,"[PRG] Starting new program!\n");
   Program_run_state=PR_RUNNING;
+  Activity_Note("Program started: %s at %.1fC",
+                Program_run_name ? Program_run_name : "", kiln_temp);
   Program_start_temp=kiln_temp;
   Energy_Usage=0;
   Program_error=PR_ERR_NONE;

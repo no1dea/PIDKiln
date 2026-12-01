@@ -13,6 +13,9 @@
 #include "PIDKiln.h"
 #include "ui/PIDKiln_lcd_internal.h"
 #include <PIDKilnLogic.h>
+#if PK_FEATURE_WIFI
+#include <WiFi.h>
+#endif
 
 boolean delete_file(File &newFile) {
   char filename[64];
@@ -71,12 +74,16 @@ void setup() {
   }
   Ensure_FS_Dirs();
   Load_prefs();
+  Activity_Init();
 
 #if PK_FEATURE_LOCAL_UI
   Setup_LCD();
   Setup_Input();
 #endif
 
+  char wifi_line[64];
+  strncpy(wifi_line, "WiFi off", sizeof(wifi_line) - 1);
+  wifi_line[sizeof(wifi_line) - 1] = '\0';
 #if PK_FEATURE_WIFI
   DBG dbgLog(LOG_DEBUG,
              "[MAIN] WiFi mode: %d, Retry count: %d, is wifi enabled: %d\n",
@@ -90,12 +97,16 @@ void setup() {
       DBG dbgLog(LOG_ERR, "[MAIN] WiFi connection failed\n");
       strcpy(msg, " WiFi con. failed");
       load_msg(msg);
+      strncpy(wifi_line, "WiFi connection failed", sizeof(wifi_line) - 1);
     } else {
       IPAddress lips;
       Return_Current_IP(lips);
       DBG dbgLog(LOG_INFO, "[MAIN] IP: %s\n", lips.toString().c_str());
       sprintf(msg, " IP: %s", lips.toString().c_str());
       load_msg(msg);
+      snprintf(wifi_line, sizeof(wifi_line), "%s %s",
+               WiFi.getMode() == WIFI_AP ? "WiFi AP" : "WiFi",
+               lips.toString().c_str());
     }
   } else {
     Setup_start_date();
@@ -120,6 +131,14 @@ void setup() {
 
   Program_Setup();
   Setup_Addons();
+
+  Activity_Note("Boot %s", PVer);
+  Activity_Note("%s", wifi_line);
+  Activity_Note("PID Kp %.2f Ki %.2f Kd %.2f window %us; run sample %us",
+                Prefs[PRF_PID_KP].value.vfloat, Prefs[PRF_PID_KI].value.vfloat,
+                Prefs[PRF_PID_KD].value.vfloat,
+                (unsigned)Prefs[PRF_PID_WINDOW].value.uint16,
+                (unsigned)Prefs[PRF_RUN_WINDOW].value.uint16);
 }
 
 void loop() { vTaskDelete(NULL); }

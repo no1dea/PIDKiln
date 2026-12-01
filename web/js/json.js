@@ -56,6 +56,33 @@ function setFieldValue(selector, value) {
   }
 }
 
+var activitySeq = 0;
+
+function appendActivity(lines) {
+  var el = document.getElementById("activity_log");
+  if (!el || !lines || !lines.length) return;
+  var pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+  var text = lines.join("\n");
+  el.textContent = el.textContent ? el.textContent + "\n" + text : text;
+  if (pinned) el.scrollTop = el.scrollHeight;
+}
+
+function pollActivity() {
+  return fetch("/PIDKiln_activity.json?since=" + activitySeq, {
+    credentials: "same-origin",
+    cache: "no-store",
+  })
+    .then(function (res) {
+      if (!res.ok) throw new Error("activity " + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      if (data && data.lines) appendActivity(data.lines);
+      if (data && typeof data.seq === "number") activitySeq = data.seq;
+    })
+    .catch(function () {});
+}
+
 function executeQuery() {
   fetch(valuesUrl, { credentials: "same-origin", cache: "no-store" })
     .then(function (res) {
@@ -71,6 +98,7 @@ function executeQuery() {
           setFieldValue(el.html_id, el.value);
         });
       }
+      return pollActivity();
     })
     .catch(function (err) {
       /* keep last values; retry on next poll */

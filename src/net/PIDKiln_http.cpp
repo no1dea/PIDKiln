@@ -897,6 +897,27 @@ void SETUP_WebServer(void) {
 
   server.on("/PIDKiln_chart.json", HTTP_GET, handleChartJson);
 
+  server.on("/PIDKiln_activity.json", HTTP_GET, [](AsyncWebServerRequest *request) {
+    if (!_webAuth(request))
+      return;
+    uint32_t since = 0;
+    if (request->hasParam("since"))
+      since = (uint32_t)strtoul(request->getParam("since")->value().c_str(), NULL, 10);
+    AsyncResponseStream *response = request->beginResponseStream("application/json");
+    Activity_PrintJson(*response, since);
+    request->send(response);
+  });
+
+  server.on("/activity.log", HTTP_GET, [](AsyncWebServerRequest *request) {
+    if (!_webAuth(request))
+      return;
+    if (!LittleFS.exists("/activity.log")) {
+      request->send(404, "text/plain", "No activity log");
+      return;
+    }
+    request->send(LittleFS, "/activity.log", "text/plain");
+  });
+
   // Dynamic directory indexes (no rewritten index.html on LittleFS).
   // Use exact match for /programs — plain server.on("/programs") is prefix-style
   // (matches /programs/…) and a redirect there caused an infinite loop.

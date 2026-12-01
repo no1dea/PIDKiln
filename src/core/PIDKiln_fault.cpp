@@ -68,12 +68,15 @@ void pk_fault(uint8_t code, PkFaultLane lane, PkFaultSev sev, const char *detail
     uint16_t pri = (sev >= PK_SEV_ERROR) ? LOG_ERR
                    : (sev == PK_SEV_WARN)  ? LOG_WARNING
                                            : LOG_INFO;
-    if (detail && detail[0])
+    if (detail && detail[0]) {
       DBG dbgLog(pri, "[FAULT] lane=%u sev=%u code=%u (%s) %s\n", (unsigned)lane,
                  (unsigned)sev, (unsigned)code, Program_error_name(code), detail);
-    else
+      Activity_Note("Fault %s: %s", Program_error_name(code), detail);
+    } else {
       DBG dbgLog(pri, "[FAULT] lane=%u sev=%u code=%u (%s)\n", (unsigned)lane,
                  (unsigned)sev, (unsigned)code, Program_error_name(code));
+      Activity_Note("Fault %s", Program_error_name(code));
+    }
   }
 
   if (lane == PK_LANE_SAFETY && sev == PK_SEV_FATAL && code &&
