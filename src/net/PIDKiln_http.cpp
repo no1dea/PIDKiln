@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include "PIDKiln.h"
 #include "net/PIDKiln_http_internal.h"
 
@@ -759,6 +760,213 @@ int params = request->params();
 }
 
 
+#define DASHBOARD_FILE "/etc/dashboard.json"
+#define DASHBOARD_TILE_MAX 17
+#define DASHBOARD_ID_MAX 16
+
+static uint32_t s_dashboard_rev = 0;
+
+static const char *const k_dashboard_tiles[DASHBOARD_TILE_MAX] = {
+    "elapsed", "remain", "progress", "set",   "env",  "case", "step", "state", "name",
+    "start",   "eta",    "clock",    "heat",  "ramp", "fault", "power", "energy",
+};
+
+static const char k_dashboard_default[] =
+    "{\"tiles\":[\"elapsed\",\"remain\",\"progress\",\"set\",\"env\",\"case\","
+    "\"step\",\"state\",\"name\",\"start\",\"eta\",\"clock\",\"heat\",\"ramp\","
+    "\"fault\",\"power\",\"energy\"]}";
+
+static bool dashboard_id_ok(const char *id) {
+  if (!id || !id[0])
+    return false;
+  for (int i = 0; i < DASHBOARD_TILE_MAX; i++) {
+    if (strcmp(id, k_dashboard_tiles[i]) == 0)
+      return true;
+  }
+  return false;
+}
+
+/* Pull quoted tile ids from a "tiles" array. Unknown ids and duplicates are dropped.
+   Returns false when the array brackets are missing. An empty array is valid. */
+static bool dashboard_parse_tiles(const char *json, char out[][DASHBOARD_ID_MAX], int max,
+                                  int *count) {
+  *count = 0;
+  if (!json)
+    return false;
+  const char *p = strstr(json, "\"tiles\"");
+  if (!p)
+    return false;
+  p = strchr(p, '[');
+  if (!p)
+    return false;
+  const char *end = strchr(p, ']');
+  if (!end)
+    return false;
+  p++;
+  while (p < end && *count < max) {
+    while (p < end && *p != '"')
+      p++;
+    if (p >= end)
+      break;
+    p++;
+    const char *q = p;
+    while (q < end && *q != '"')
+      q++;
+    if (q >= end)
+      return false;
+    size_t n = (size_t)(q - p);
+    if (n > 0 && n < DASHBOARD_ID_MAX) {
+      char id[DASHBOARD_ID_MAX];
+      memcpy(id, p, n);
+      id[n] = '\0';
+      if (dashboard_id_ok(id)) {
+        bool dup = false;
+        for (int i = 0; i < *count; i++) {
+          if (strcmp(out[i], id) == 0) {
+            dup = true;
+            break;
+          }
+        }
+        if (!dup) {
+          memcpy(out[*count], id, n + 1);
+          (*count)++;
+        }
+      }
+    }
+    p = q + 1;
+  }
+  return true;
+}
+
+static int dashboard_format(char *dst, size_t dst_len, char ids[][DASHBOARD_ID_MAX], int count,
+                            bool with_rev) {
+  if (!dst || dst_len == 0)
+    return -1;
+  int w = snprintf(dst, dst_len, "{\"tiles\":[");
+  for (int i = 0; i < count && w > 0 && (size_t)w < dst_len; i++) {
+    w += snprintf(dst + w, dst_len - (size_t)w, "%s\"%s\"", i ? "," : "", ids[i]);
+  }
+  if (w > 0 && (size_t)w < dst_len) {
+    if (with_rev)
+      w += snprintf(dst + w, dst_len - (size_t)w, "],\"layout_rev\":%lu}",
+                    (unsigned long)s_dashboard_rev);
+    else
+      w += snprintf(dst + w, dst_len - (size_t)w, "]}");
+  }
+  if (w < 0 || (size_t)w >= dst_len)
+    return -1;
+  return w;
+}
+
+/* Comma-separated form field. Spaces are skipped. Empty input yields an empty list. */
+static bool dashboard_parse_csv(const char *csv, char out[][DASHBOARD_ID_MAX], int max,
+                                int *count) {
+  *count = 0;
+  if (!csv)
+    csv = "";
+  const char *p = csv;
+  while (*p && *count < max) {
+    while (*p == ' ' || *p == '\t' || *p == ',')
+      p++;
+    if (!*p)
+      break;
+    const char *q = p;
+    while (*q && *q != ',' && *q != ' ' && *q != '\t')
+      q++;
+    size_t n = (size_t)(q - p);
+    if (n > 0 && n < DASHBOARD_ID_MAX) {
+      char id[DASHBOARD_ID_MAX];
+      memcpy(id, p, n);
+      id[n] = '\0';
+      if (dashboard_id_ok(id)) {
+        bool dup = false;
+        for (int i = 0; i < *count; i++) {
+          if (strcmp(out[i], id) == 0) {
+            dup = true;
+            break;
+          }
+        }
+        if (!dup) {
+          memcpy(out[*count], id, n + 1);
+          (*count)++;
+        }
+      }
+    }
+    p = q;
+  }
+  return true;
+}
+
+static bool dashboard_load(char ids[][DASHBOARD_ID_MAX], int max, int *count) {
+  *count = 0;
+  if (!LittleFS.exists(DASHBOARD_FILE))
+    return false;
+  File f = LittleFS.open(DASHBOARD_FILE, "r");
+  if (!f)
+    return false;
+  char raw[512];
+  size_t n = f.readBytes(raw, sizeof(raw) - 1);
+  f.close();
+  raw[n] = '\0';
+  return dashboard_parse_tiles(raw, ids, max, count);
+}
+
+static bool dashboard_store(char ids[][DASHBOARD_ID_MAX], int count) {
+  char body[512];
+  if (dashboard_format(body, sizeof(body), ids, count, false) < 0)
+    return false;
+  File f = LittleFS.open(DASHBOARD_FILE, "w");
+  if (!f)
+    return false;
+  size_t wr = f.print(body);
+  f.close();
+  if (wr != strlen(body))
+    return false;
+  s_dashboard_rev++;
+  return true;
+}
+
+static void handleDashboardGet(AsyncWebServerRequest *request) {
+  if (!_webAuth(request))
+    return;
+  char ids[DASHBOARD_TILE_MAX][DASHBOARD_ID_MAX];
+  int count = 0;
+  char body[512];
+  if (!dashboard_load(ids, DASHBOARD_TILE_MAX, &count) ||
+      dashboard_format(body, sizeof(body), ids, count, false) < 0) {
+    request->send(200, "application/json; charset=utf-8", k_dashboard_default);
+    return;
+  }
+  AsyncWebServerResponse *r =
+      request->beginResponse(200, "application/json; charset=utf-8", body);
+  request->send(r);
+}
+
+static void handleDashboardPost(AsyncWebServerRequest *request) {
+  if (!_webAuth(request))
+    return;
+  if (!request->hasParam("tiles", true)) {
+    request->send(400, "application/json; charset=utf-8", "{\"err\":\"tiles\"}");
+    return;
+  }
+  String raw = request->getParam("tiles", true)->value();
+  char ids[DASHBOARD_TILE_MAX][DASHBOARD_ID_MAX];
+  int count = 0;
+  dashboard_parse_csv(raw.c_str(), ids, DASHBOARD_TILE_MAX, &count);
+  if (!dashboard_store(ids, count)) {
+    request->send(500, "application/json; charset=utf-8", "{\"err\":\"store\"}");
+    return;
+  }
+  char body[512];
+  if (dashboard_format(body, sizeof(body), ids, count, true) < 0) {
+    request->send(500, "application/json; charset=utf-8", "{\"err\":\"format\"}");
+    return;
+  }
+  AsyncWebServerResponse *r =
+      request->beginResponse(200, "application/json; charset=utf-8", body);
+  request->send(r);
+}
+
 static void json_copy_escaped(char *dst, size_t dst_len, const char *src) {
   size_t j = 0;
   if (!dst || dst_len == 0)
@@ -822,13 +1030,21 @@ static void handleVarsJson(AsyncWebServerRequest *request) {
   }
   json_copy_escaped(log_path, sizeof(log_path), log_raw);
 
+  char run_name[PIDKILN_PROGRAM_NAME_MAX * 2];
+  run_name[0] = '\0';
+  if (Program_run_name && Program_run_name[0])
+    json_copy_escaped(run_name, sizeof(run_name), Program_run_name);
+
+  time_t now_ts = time(NULL);
   double heat_pct = PIDKiln_heat_percent(telem.pid_out, telem.pid_window, PID_WINDOW_DIVIDER);
 
-  char body[896];
-  snprintf(
+  char body[1536];
+  int wrote = snprintf(
       body, sizeof(body),
       "{\"program_status\":%u,\"program_error\":%u,\"error_name\":\"%s\","
-      "\"fault_stage\":%u,\"fault_lane\":%u,\"log_file\":\"%s\",\"pidkiln\":["
+      "\"fault_stage\":%u,\"fault_lane\":%u,\"log_file\":\"%s\","
+      "\"now_ts\":%ld,\"start_ts\":%ld,\"eta_ts\":%ld,\"run_name\":\"%s\","
+      "\"watts\":%u,\"wh\":%.2f,\"layout_rev\":%lu,\"pidkiln\":["
       "{\"html_id\":\"#kiln_temp\",\"value\":\"%.2f\"},"
       "{\"html_id\":\"#set_temp\",\"value\":\"%.2f\"},"
       "{\"html_id\":\"#env_temp\",\"value\":\"%.2f\"},"
@@ -843,9 +1059,15 @@ static void handleVarsJson(AsyncWebServerRequest *request) {
       "]}",
       (unsigned)telem.program_run_state, (unsigned)show_err, err_name,
       (unsigned)telem.fault_stage, (unsigned)telem.fault_lane, log_path,
+      (long)now_ts, (long)telem.program_run_start, (long)telem.program_run_end, run_name,
+      (unsigned)Energy_Wattage, Energy_Usage, (unsigned long)s_dashboard_rev,
       telem.kiln_temp, telem.set_temp, telem.int_temp, telem.case_temp, prog_start,
       prog_end, curr_time, heat_pct, (double)telem.temp_incr, step_buf,
       err_name);
+  if (wrote < 0 || (size_t)wrote >= sizeof(body)) {
+    request->send(500, "application/json; charset=utf-8", "{\"err\":\"status\"}");
+    return;
+  }
 
   AsyncWebServerResponse *r =
       request->beginResponse(200, "application/json; charset=utf-8", body);
@@ -894,6 +1116,8 @@ void SETUP_WebServer(void) {
   }
 
   server.on("/PIDKiln_vars.json", HTTP_GET, handleVarsJson);
+  server.on("/PIDKiln_dashboard.json", HTTP_GET, handleDashboardGet);
+  server.on("/PIDKiln_dashboard.json", HTTP_POST, handleDashboardPost);
 
   server.on("/PIDKiln_chart.json", HTTP_GET, handleChartJson);
 
