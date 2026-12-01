@@ -16,9 +16,9 @@ PIDKiln is PID temperature controller, for any task involving high temperatures 
 - ...simply cool and cheap (comparing to commercially available products) all in one solution
 
 ### Sample LCD screens
-![LCD menu sample](https://raw.githubusercontent.com/Saur0o0n/pidkiln/master/Documentation/images/PIDKiln_LCD_sample2.png)
+![LCD menu sample](docs/hardware/images/PIDKiln_LCD_sample2.png)
 ### Sample Web interface window
-![Web interface](https://github.com/Saur0o0n/PIDKiln/blob/master/Documentation/images/PIDKiln-web-chart.jpg)
+![Web interface](docs/hardware/images/PIDKiln-web-chart.jpg)
 
 ## Required components:
 - ESP32-Wrover board (I've used TTGO with MicroSD)
@@ -154,11 +154,11 @@ GND   | GND
 
 **Minimal configuration of PIDKiln**
 
-![PIDkiln minimal wiring](https://raw.githubusercontent.com/Saur0o0n/pidkiln/master/Documentation/PIDKiln_Wiring-min.png)
+![PIDkiln minimal wiring](docs/hardware/PIDKiln_Wiring-min.png)
 
 **Standard configuration of PIDKiln**
 
-![PIDkiln wiring](https://raw.githubusercontent.com/Saur0o0n/pidkiln/master/Documentation/PIDKiln_Wiring.png)
+![PIDkiln wiring](docs/hardware/PIDKiln_Wiring.png)
 
 ## Power consideration
 
@@ -287,7 +287,7 @@ curl -u admin:<password> -H "Content-Type: application/json" \
 
 Build checks: `pio run -e esp32-wrover` (HTTP+API) and `pio run -e esp32-wrover-api` (API only).
 
-**Local JS/CSS:** static assets under `data/js` and `data/css` are precompressed (`.gz`) for ESPAsyncWebServer. Large Chart/jQuery libs ship as `.gz` only. After bumping those libs, place the new uncompressed files in `data/js/` and run `scripts/compress_webassets.ps1`.
+**Local JS/CSS:** edit pages and scripts under `web/`. `scripts/compress_webassets.ps1` copies them into `data/` (the LittleFS image) and writes `.gz` siblings. uPlot lives in `web/vendor/` and ships as `.gz` only. The curve editor source is `web/js/program_editor.src.js`; the script minifies it to `data/js/program_editor.js`.
 
 **Pre-LittleFS installs (v1.5 and older):** there is no in-place filesystem conversion. Backup programs and `pidkiln.conf`, flash the new firmware + LittleFS image (`uploadfs` or rebuild `data/`), then restore files via the web UI.
 
@@ -320,7 +320,7 @@ pio run -e esp32-wrover -t buildfs
 pio run -e esp32-wrover
 ```
 
-That produces a **4 MiB** `.pio/build/esp32-wrover/firmware.merged.bin` (bootloader + partitions + app + LittleFS) via [`merge_firmware.py`](merge_firmware.py). [`wokwi.toml`](wokwi.toml) points at that file (not plain `firmware.bin` — Wokwi’s default table has no FS partition, so `LittleFS.begin()` fails).
+That produces a **4 MiB** `.pio/build/esp32-wrover/firmware.merged.bin` (bootloader + partitions + app + LittleFS) via [`scripts/merge_firmware.py`](scripts/merge_firmware.py). [`wokwi.toml`](wokwi.toml) points at that file (not plain `firmware.bin` — Wokwi’s default table has no FS partition, so `LittleFS.begin()` fails).
 
 Then start **Wokwi: Start Simulator** in the VS Code/Cursor extension (needs [`diagram.json`](diagram.json)), or upload the merged image on [wokwi.com](https://wokwi.com).
 
@@ -333,6 +333,7 @@ Useful in Wokwi: boot, WiFi/AP (limited), web UI, FreeRTOS tasks, Serial logs, b
 - `test/test_program` — ETA and step-capacity helpers
 - `test/test_control` — setpoint ramp FSM, threshold/pause, SSR window, heat %
 - `test/test_max31855` — MAX31855 decode, fault masks, classify/describe, bus-dead
+- `test/fixtures` — bench programs (`vfail*`, `test_*`) kept off the LittleFS image. `data/programs/` ships `program1.json` and `program2.json` only.
 
 ```
 pio test -e native

@@ -7,8 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "PIDKiln.h"
-#include "PIDKiln_webhost.h"
-#include "PIDKiln_http_internal.h"
+#include "net/PIDKiln_http_internal.h"
 
 boolean delete_file(File &newFile);
 boolean check_valid_chars(byte a);
@@ -873,7 +872,7 @@ void SETUP_WebServer(void) {
   
   // Local JS mode: large libs ship as precompressed *.gz only under data/js/.
   // send(LittleFS, logicalPath) falls back to path.gz and sets Content-Encoding: gzip.
-  // Regenerate with scripts/compress_webassets.ps1 after bumping uPlot assets.
+  // Author sources live in web/vendor/; regenerate with scripts/compress_webassets.ps1.
   if (Prefs[PRF_HTTP_JS_LOCAL].value.uint8) {
     server.on("/js/uPlot.iife.min.js", HTTP_GET, [](AsyncWebServerRequest *request) {
       if (!_webAuth(request))

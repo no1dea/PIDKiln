@@ -1,5 +1,5 @@
 #include <LittleFS.h>
-#include "PIDKiln_http_internal.h"
+#include "net/PIDKiln_http_internal.h"
 
 /* Filled by GET_Handle_Delete for template substitution. */
 static char g_delete_name[MAX_FILENAME + 1];

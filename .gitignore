@@ -7,7 +7,6 @@ compile_commands.json
 __pycache__/
 wokwi-serial.log
 node_modules/
-package-lock.json
 
 # Local device prefs (copy from pidkiln.conf.example)
 data/etc/pidkiln.conf

@@ -1,6 +1,6 @@
 #include <Update.h>
 #include <LittleFS.h>
-#include "PIDKiln_http_internal.h"
+#include "net/PIDKiln_http_internal.h"
 #if PK_FEATURE_LOCAL_UI
 #include <U8g2lib.h>
 extern U8G2_ST7920_128X64_F_HW_SPI u8g2;

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <title>PIDKiln — Preferences</title>
+ <link rel="stylesheet" href="/css/main.css">
+ <link rel="stylesheet" href="/css/nav.css">
+ <script src="/js/nav.js"></script>
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta charset="utf-8">
+</head>
+<body>
+
+ <nav class="topnav" id="myTopnav" aria-label="Main">
+  <a href="/index.html">Main view</a>
+  <a href="/programs/index.html">Manage programs</a>
+  <a href="/runs/index.html">Runs</a>
+  <a href="/preferences.html" class="active" aria-current="page">Preferences</a>
+  <a href="/about.html">About</a>
+  <a href="/debug_board.html">Debug ESP</a>
+  <a href="/flash_firmware.html">Flash firmware</a>
+  <button type="button" class="nav-toggle" onclick="switch_nav()" aria-label="Open menu">
+    <img src="/icons/menu.png" alt="">
+  </button>
+ </nav>
+
+ <main class="shell">
+  <h1>Preferences</h1>
+  <div class="container">
+  ~ERRORS~
+  <form method="post" action="/preferences.html">
+   <fieldset>
+    <legend>WiFi configuration</legend>
+     <div class="row">
+      <div class="col-25">
+	<label for="WiFi_SSID">WiFi access point SSID</label>
+      </div>
+      <div class="col-75">
+	<input type="text" id="WiFi_SSID" name="WiFi_SSID" value="~WiFi_SSID~" title="Name of your WiFi network, that PIDKiln should connect to">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="WiFi_Password">WiFi AP password</label>
+      </div>
+      <div class="col-75">
+       <div class="password-field">
+	<input type="password" id="WiFi_Password" name="WiFi_Password" value="~WiFi_Password~" title="Password for WiFi network">
+	<button type="button" id="WiFi_Password_toggler" class="password-toggle" aria-label="Show password" onclick="toggle_password('WiFi_Password')">
+	 <img src="/icons/eyec.png" alt="">
+	</button>
+       </div>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<span id="WiFi_Mode_label">WiFi Mode</span>
+      </div>
+      <div class="col-75" role="radiogroup" aria-labelledby="WiFi_Mode_label">
+	<label><input type="radio" name="WiFi_Mode" value="0" ~WiFi_Mode0~> 0 — no WiFi</label><br>
+	<label><input type="radio" name="WiFi_Mode" value="1" ~WiFi_Mode1~> 1 — connect to AP; if failed, be AP (default)</label><br>
+	<label><input type="radio" name="WiFi_Mode" value="2" ~WiFi_Mode2~> 2 — connect only to AP</label><br>
+	<label><input type="radio" name="WiFi_Mode" value="3" ~WiFi_Mode3~> 3 — be only AP</label>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="WiFi_Retry_cnt">WiFi connection timeout<br><sup>(0 — unlimited)</sup></label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="WiFi_Retry_cnt" name="WiFi_Retry_cnt" value="~WiFi_Retry_cnt~" min="0" max="254" title="How many times retry connecting to WiFi (once per second)"> seconds
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="WiFi_AP_Name">SoftAP SSID</label>
+      </div>
+      <div class="col-75">
+	<input type="text" id="WiFi_AP_Name" name="WiFi_AP_Name" value="~WiFi_AP_Name~" title="SSID when PIDKiln runs its own Access Point">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="WiFi_AP_Pass">SoftAP password</label>
+      </div>
+      <div class="col-75">
+	<input type="password" id="WiFi_AP_Pass" name="WiFi_AP_Pass" value="~WiFi_AP_Pass~" title="WPA password for SoftAP (min 8 characters)">
+      </div>
+     </div>
+   </fieldset>
+
+   <fieldset>
+    <legend>HTTP server configuration</legend>
+     <div class="row">
+      <div class="col-25">
+	<label for="Auth_Username">Auth Username</label>
+      </div>
+      <div class="col-75">
+	<input type="text" id="Auth_Username" name="Auth_Username" value="~Auth_Username~" title="Username for PIDKiln authentication">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Auth_Password">Auth Password</label>
+      </div>
+      <div class="col-75">
+       <div class="password-field">
+	<input type="password" id="Auth_Password" name="Auth_Password" value="~Auth_Password~" title="Password used with above username">
+	<button type="button" id="Auth_Password_toggler" class="password-toggle" aria-label="Show password" onclick="toggle_password('Auth_Password')">
+	 <img src="/icons/eyec.png" alt="">
+	</button>
+       </div>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<span id="HTTP_Local_JS_label">Send large JS from local server<br>(change requires restart)</span>
+      </div>
+      <div class="col-75" role="radiogroup" aria-labelledby="HTTP_Local_JS_label">
+	<label><input type="radio" name="HTTP_Local_JS" value="0" ~HTTP_Local_JS0~ title="Should large JS files be fetched from Internet or directly from ESP32"> Redirect to Internet sources (recommended)</label><br>
+	<label><input type="radio" name="HTTP_Local_JS" value="1" ~HTTP_Local_JS1~ title="Serves precompressed gzip JS from LittleFS"> Send gzipped JS from local HTTP server</label>
+      </div>
+     </div>
+   </fieldset>
+
+   <fieldset>
+    <legend>Time configuration</legend>
+     <div class="row">
+      <div class="col-25">
+	<label for="NTP_Server1">NTP Server1</label>
+      </div>
+      <div class="col-75">
+	<input type="text" id="NTP_Server1" name="NTP_Server1" value="~NTP_Server1~" title="IP of the NTP server to synchronize time">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="NTP_Server2">NTP Server2</label>
+      </div>
+      <div class="col-75">
+	<input type="text" id="NTP_Server2" name="NTP_Server2" value="~NTP_Server2~" title="IP of the NTP server to synchronize time">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="NTP_Server3">NTP Server3</label>
+      </div>
+      <div class="col-75">
+	<input type="text" id="NTP_Server3" name="NTP_Server3" value="~NTP_Server3~" title="IP of the NTP server to synchronize time">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="GMT_Offset_sec">Difference (in seconds) from GMT time</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="GMT_Offset_sec" name="GMT_Offset_sec" min="-39600" max="50400" value="~GMT_Offset_sec~" title="Difference between your timezone and GMT in seconds">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Daylight_Offset_sec">Daylight Saving Time difference (in seconds)</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Daylight_Offset_sec" name="Daylight_Offset_sec" min="-3600" max="3600" value="~Daylight_Offset_sec~">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Initial_Date">Initial date — if no NTP</label>
+      </div>
+      <div class="col-75">
+	<input type="date" id="Initial_Date" name="Initial_Date" value="~Initial_Date~" title="What date should be assumed after boot, if no Internet and NTP servers">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Initial_Time">Initial time — if no NTP</label>
+      </div>
+      <div class="col-75">
+	<input type="time" id="Initial_Time" name="Initial_Time" value="~Initial_Time~" step="1" title="What time should be assumed after boot, if no Internet and NTP servers">
+      </div>
+     </div>
+   </fieldset>
+
+   <fieldset>
+    <legend>Program configuration</legend>
+     <div class="row">
+      <div class="col-25">
+	<label for="PID_Window">PID Window size (ms)</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="PID_Window" name="PID_Window" min="1" max="9999" value="~PID_Window~" title="Time window used to recalculate PID parameters"> ms
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="PID_Kp">PID Kp (Proportional)</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="PID_Kp" name="PID_Kp" min="0" max="999" step="0.1" value="~PID_Kp~">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="PID_Ki">PID Ki (Integral)</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="PID_Ki" name="PID_Ki" min="0" max="999" step="0.1" value="~PID_Ki~">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="PID_Kd">PID Kd (Derivative)</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="PID_Kd" name="PID_Kd" min="0" max="999" step="0.1" value="~PID_Kd~">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<span id="PID_POE_label">Proportional on Measurement or Error</span>
+      </div>
+      <div class="col-75" role="radiogroup" aria-labelledby="PID_POE_label">
+	<label><input type="radio" name="PID_POE" value="0" ~PID_POE0~> Proportional on Measurement</label><br>
+	<label><input type="radio" name="PID_POE" value="1" ~PID_POE1~> Proportional on Error</label>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="PID_Temp_Threshold">Temperature threshold</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="PID_Temp_Threshold" name="PID_Temp_Threshold" min="-1" max="1350" step="1" value="~PID_Temp_Threshold~" title="If set, and Set temperature is different from Current temperature that much — controller will wait until threshold is reached">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="RUN_Window">Run sample window</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="RUN_Window" name="RUN_Window" min="0" max="3600" step="1" value="~RUN_Window~" title="How often, during a program run, PIDKiln should sample status to the run CSV (0 disables)"> s
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="RUN_Limit">Runs to keep</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="RUN_Limit" name="RUN_Limit" min="0" max="3600" step="1" value="~RUN_Limit~" title="How many completed runs to keep on the drive (each run is a .csv + .log pair)">
+      </div>
+     </div>
+   </fieldset>
+
+   <fieldset>
+    <legend>Safety features</legend>
+     <div class="row">
+      <div class="col-25">
+	<label for="MIN_Temperature">Minimal temperature</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="MIN_Temperature" name="MIN_Temperature" min="0" max="50" value="~MIN_Temperature~" title="Minimal reasonable temperature that can be registered. If below — assume failure"> °C
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="MAX_Temperature">Maximum temperature</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="MAX_Temperature" name="MAX_Temperature" min="51" max="1350" value="~MAX_Temperature~" title="Maximum reasonable temperature that can be registered. If above — assume failure"> °C
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="MAX_Housing_Temperature">Maximum housing temperature</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="MAX_Housing_Temperature" name="MAX_Housing_Temperature" min="10" max="250" value="~MAX_Housing_Temperature~" title="Maximum allowed housing temperature in normal condition, if above, assume insulation failure"> °C
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Thermal_Runaway">Thermal runaway</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Thermal_Runaway" name="Thermal_Runaway" min="0" max="600" value="~Thermal_Runaway~" title="Minutes without +5°C rise while heating before abort. 0 = disabled"> min
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Stuck_Heat_Watch">Stuck heat watch</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Stuck_Heat_Watch" name="Stuck_Heat_Watch" min="0" max="3600" value="~Stuck_Heat_Watch~" title="Seconds of +5°C rise while SSR is off before abort. 0 = disabled"> s
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Alarm_Timeout">Alarm timeout</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Alarm_Timeout" name="Alarm_Timeout" min="0" max="3600" value="~Alarm_Timeout~" title="Seconds ALARM pin stays high after abort (0 = disabled)"> s
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label>Alarm on clean end</label>
+      </div>
+      <div class="col-75">
+	<input type="radio" id="Alarm_On_End0" name="Alarm_On_End" value="0" ~Alarm_On_End0~> <label for="Alarm_On_End0">Off</label>
+	<input type="radio" id="Alarm_On_End1" name="Alarm_On_End" value="1" ~Alarm_On_End1~> <label for="Alarm_On_End1">On</label>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="MAX31855_Error_Grace_Count">TC bit-fault grace</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="MAX31855_Error_Grace_Count" name="MAX31855_Error_Grace_Count" min="0" max="250" value="~MAX31855_Error_Grace_Count~" title="Per-sensor open/short faults tolerated before hold/abort">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="MAX31855_NC_Grace_Count">TC bus-dead grace</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="MAX31855_NC_Grace_Count" name="MAX31855_NC_Grace_Count" min="0" max="250" value="~MAX31855_NC_Grace_Count~" title="Per-sensor all-ones / NC reads before abort (0 = immediate)">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label>Fault hold</label>
+      </div>
+      <div class="col-75">
+	<input type="radio" id="Fault_Hold_Enable0" name="Fault_Hold_Enable" value="0" ~Fault_Hold_Enable0~> <label for="Fault_Hold_Enable0">Off</label>
+	<input type="radio" id="Fault_Hold_Enable1" name="Fault_Hold_Enable" value="1" ~Fault_Hold_Enable1~> <label for="Fault_Hold_Enable1">On</label>
+	— timeout <input type="number" id="Fault_Hold_Timeout" name="Fault_Hold_Timeout" min="1" max="3600" value="~Fault_Hold_Timeout~" title="Seconds in fault hold before abort if still failing"> s
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label>WiFi reconnect</label>
+      </div>
+      <div class="col-75">
+	<input type="radio" id="WiFi_Reconnect0" name="WiFi_Reconnect" value="0" ~WiFi_Reconnect0~> <label for="WiFi_Reconnect0">Off</label>
+	<input type="radio" id="WiFi_Reconnect1" name="WiFi_Reconnect" value="1" ~WiFi_Reconnect1~> <label for="WiFi_Reconnect1">On</label>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Syslog_Fail_Disable">Syslog fail disable</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Syslog_Fail_Disable" name="Syslog_Fail_Disable" min="0" max="50" value="~Syslog_Fail_Disable~" title="Disable syslog after this many failed sends (0 = never)">
+      </div>
+     </div>
+   </fieldset>
+
+   <fieldset>
+    <legend>Hardware pins</legend>
+     <p><sup>GPIO numbers for digital I/O. SPI bus pins (HSPI/LCD) are fixed. Changes apply after reboot. Do not assign the same pin to two functions.</sup></p>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_SSR1">SSR1 relay</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_SSR1" name="Pin_SSR1" min="0" max="39" value="~Pin_SSR1~" title="GPIO for primary SSR">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_MAXCS1">MAX31855 A CS</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_MAXCS1" name="Pin_MAXCS1" min="0" max="39" value="~Pin_MAXCS1~" title="Chip select for kiln thermocouple">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_EMR">EMR relay</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_EMR" name="Pin_EMR" min="0" max="39" value="~Pin_EMR~" title="GPIO for electromagnetic relay">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_SSR2">SSR2 relay</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_SSR2" name="Pin_SSR2" min="0" max="39" value="~Pin_SSR2~" title="GPIO for secondary SSR">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_MAXCS2">MAX31855 B CS</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_MAXCS2" name="Pin_MAXCS2" min="0" max="39" value="~Pin_MAXCS2~" title="Chip select for housing thermocouple">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_Energy">Energy monitor</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_Energy" name="Pin_Energy" min="0" max="39" value="~Pin_Energy~" title="ADC GPIO for CT current sensor">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_Alarm">Alarm output</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_Alarm" name="Pin_Alarm" min="0" max="39" value="~Pin_Alarm~" title="GPIO for alarm buzzer/relay">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_EncA">Encoder A</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_EncA" name="Pin_EncA" min="0" max="39" value="~Pin_EncA~" title="Rotary encoder pin A (S2)">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_EncB">Encoder B</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_EncB" name="Pin_EncB" min="0" max="39" value="~Pin_EncB~" title="Rotary encoder pin B (S1)">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="Pin_EncBtn">Encoder button</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="Pin_EncBtn" name="Pin_EncBtn" min="0" max="39" value="~Pin_EncBtn~" title="Rotary encoder push button">
+      </div>
+     </div>
+   </fieldset>
+
+   <fieldset>
+    <legend>Monitoring</legend>
+     <div class="row">
+      <div class="col-25">
+	<label for="DBG_Serial">Use serial console output</label>
+      </div>
+      <div class="col-75">
+	<select id="DBG_Serial" name="DBG_Serial" title="Should we output monitoring to serial console?">
+	  <option value="0" ~DBG_Serial0~>no</option>
+	  <option value="1" ~DBG_Serial1~>yes</option>
+	</select>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="DBG_Level">Log verbosity</label>
+      </div>
+      <div class="col-75">
+	<select id="DBG_Level" name="DBG_Level" title="How much detail to emit on Serial/Syslog when enabled">
+	  <option value="0" ~DBG_Level0~>errors</option>
+	  <option value="1" ~DBG_Level1~>detailed</option>
+	  <option value="2" ~DBG_Level2~>debug</option>
+	</select>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="DBG_Syslog">Use remote Syslog output</label>
+      </div>
+      <div class="col-75">
+	<select id="DBG_Syslog" name="DBG_Syslog" title="Should we output monitoring to remote syslog server?">
+	  <option value="0" ~DBG_Syslog0~>no</option>
+	  <option value="1" ~DBG_Syslog1~>yes</option>
+	</select>
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="DBG_Syslog_Srv">Syslog host IP</label>
+      </div>
+      <div class="col-75">
+	<input type="text" id="DBG_Syslog_Srv" name="DBG_Syslog_Srv" value="~DBG_Syslog_Srv~" title="IP of the syslog server">
+      </div>
+     </div>
+     <div class="row">
+      <div class="col-25">
+	<label for="DBG_Syslog_Port">Syslog UDP port</label>
+      </div>
+      <div class="col-75">
+	<input type="number" id="DBG_Syslog_Port" name="DBG_Syslog_Port" min="1" max="49151" value="~DBG_Syslog_Port~" placeholder="514" title="Port number for syslog service on remote host">
+      </div>
+     </div>
+   </fieldset>
+
+   <div class="form-actions">
+	<input type="submit" name="update" value="Remember changes" title="For this session only">
+	<input type="submit" name="save" value="Save preferences" title="Write it on disk">
+   </div>
+  </form>
+  </div>
+ </main>
+
+</body>
+</html>

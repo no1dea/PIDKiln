@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <title>PIDKiln — Delete ~DELETE_KIND~</title>
+ <link rel="stylesheet" href="/css/main.css">
+ <link rel="stylesheet" href="/css/nav.css">
+ <script src="/js/nav.js"></script>
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta charset="utf-8">
+</head>
+<body>
+
+ <nav class="topnav" id="myTopnav" aria-label="Main">
+  <a href="/index.html">Main view</a>
+  <a href="/programs/index.html" class="~NAV_PROGRAMS_CLASS~" ~NAV_PROGRAMS_CURRENT~>Manage programs</a>
+  <a href="/runs/index.html" class="~NAV_RUNS_CLASS~" ~NAV_RUNS_CURRENT~>Runs</a>
+  <a href="/preferences.html">Preferences</a>
+  <a href="/about.html">About</a>
+  <a href="/debug_board.html">Debug ESP</a>
+  <a href="/flash_firmware.html">Flash firmware</a>
+  <button type="button" class="nav-toggle" onclick="switch_nav()" aria-label="Open menu">
+    <img src="/icons/menu.png" alt="">
+  </button>
+ </nav>
+
+ <main class="shell">
+  <h1>Delete ~DELETE_KIND~</h1>
+  <div class="container">
+   <form method="post" action="/delete.html">
+    <fieldset>
+     <legend>Are you sure you want to delete "~DELETE_NAME~"?</legend>
+     <input type="hidden" name="~DELETE_FIELD~" value="~DELETE_NAME~">
+     <div class="form-actions">
+      <input type="submit" name="no" value="No">
+      <input type="submit" name="yes" value="Yes, delete">
+     </div>
+    </fieldset>
+   </form>
+  </div>
+ </main>
+
+</body>
+</html>

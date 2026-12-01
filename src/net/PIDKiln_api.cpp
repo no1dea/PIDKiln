@@ -5,7 +5,7 @@
 #include <string.h>
 #include <time.h>
 #include "PIDKiln.h"
-#include "PIDKiln_webhost.h"
+#include "net/PIDKiln_http_internal.h"
 
 #define server WebHost_Server()
 

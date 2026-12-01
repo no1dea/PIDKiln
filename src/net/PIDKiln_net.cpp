@@ -1,5 +1,6 @@
 #include <WiFi.h>
 #include "PIDKiln.h"
+#include "net/PIDKiln_http_internal.h"
 /*
 ** Network related functions
 **

@@ -1,4 +1,5 @@
 #include "PIDKiln.h"
+#include "ui/PIDKiln_lcd_internal.h"
 /*
 ** Pidkiln input (rotary encoder, buttons) subsystem
 **

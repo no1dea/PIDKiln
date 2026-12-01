@@ -1,10 +1,20 @@
 #pragma once
 /*
- * Shared helpers for PIDKiln_http*.cpp modules.
+ * HTTP / API bring-up and shared helpers for PIDKiln_http*.cpp.
+ * SETUP_* prototypes stay visible when those features are compiled out so
+ * src/core/PIDKiln_stubs.cpp can provide the no-op definitions.
  */
 #include "PIDKiln.h"
-#include "PIDKiln_webhost.h"
+#include "net/PIDKiln_webhost.h"
 
+void SETUP_WebServer(void);
+void STOP_WebServer();
+void SETUP_Api(void);
+
+#define JS_UPLOT "https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/uPlot.iife.min.js"
+#define CSS_UPLOT "https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/uPlot.min.css"
+
+#if PK_FEATURE_HTTP
 #define server WebHost_Server()
 #define _webAuth WebHost_Auth
 
@@ -17,4 +27,5 @@ void handleDoUpdate(AsyncWebServerRequest *request, const String &filename, size
                     uint8_t *data, size_t len, bool final);
 #if PK_FEATURE_LOCAL_UI
 void do_screenshot(AsyncWebServerRequest *request);
+#endif
 #endif

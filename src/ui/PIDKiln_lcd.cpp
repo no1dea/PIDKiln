@@ -1,7 +1,32 @@
-#include "PIDKiln_lcd_internal.h"
+#include "ui/PIDKiln_lcd_internal.h"
 #include <WiFi.h>
 #include <LittleFS.h>
 #include <math.h>
+
+LCD_State_enum LCD_State = SCR_MAIN_VIEW;
+LCD_MAIN_View_enum LCD_Main = MAIN_VIEW1;
+LCD_SCR_MENU_Item_enum LCD_Menu = M_SCR_MAIN_VIEW;
+
+const char *Menu_Names[] = {
+  "1) Main view", "2) List programs", "3) Quick program", "4) Information",
+  "5) Preferences", "6) Reconnect WiFi", "7) About", "8) Restart"
+};
+
+const char *Prog_Menu_Names[] = {"Exit", "Show", "Load", "Del."};
+const uint8_t Prog_Menu_Size = 4;
+
+const uint8_t SCR_MENU_LINES = 5;
+const uint8_t SCR_MENU_SPACE = 2;
+const uint8_t SCR_MENU_MIDDLE = 3;
+
+void Kiln_RequestLiveViewRefresh(bool chart_view) {
+  if (!chart_view) {
+    if (LCD_State == SCR_MAIN_VIEW && Program_run_size && LCD_Main == MAIN_VIEW1)
+      Kiln_RequestLcdRefresh(LCD_REFRESH_MAIN_V1);
+  } else if (LCD_Main == MAIN_VIEW2 &&
+             (Program_run_state == PR_RUNNING || Program_run_state == PR_PAUSED))
+    Kiln_RequestLcdRefresh(LCD_REFRESH_MAIN_V2);
+}
 
 #define LCD_RESET 4   // RST on LCD
 #define LCD_CS 5      // RS on LCD

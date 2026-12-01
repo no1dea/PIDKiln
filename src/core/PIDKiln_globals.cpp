@@ -18,22 +18,6 @@ uint32_t windowStartTime;
 
 PID KilnPID(&kiln_temp, &pid_out, &set_temp, 0, 0, 0, P_ON_E, DIRECT);
 
-LCD_State_enum LCD_State = SCR_MAIN_VIEW;
-LCD_MAIN_View_enum LCD_Main = MAIN_VIEW1;
-LCD_SCR_MENU_Item_enum LCD_Menu = M_SCR_MAIN_VIEW;
-
-const char *Menu_Names[] = {
-  "1) Main view", "2) List programs", "3) Quick program", "4) Information",
-  "5) Preferences", "6) Reconnect WiFi", "7) About", "8) Restart"
-};
-
-const char *Prog_Menu_Names[] = {"Exit", "Show", "Load", "Del."};
-const uint8_t Prog_Menu_Size = 4;
-
-const uint8_t SCR_MENU_LINES = 5;
-const uint8_t SCR_MENU_SPACE = 2;
-const uint8_t SCR_MENU_MIDDLE = 3;
-
 PROGRAM Program[MAX_PRG_LENGTH];
 uint16_t Program_rate_c_per_h[MAX_PRG_LENGTH];
 uint8_t Program_size = 0;

@@ -1,4 +1,4 @@
-#include "PIDKiln_lcd_internal.h"
+#include "ui/PIDKiln_lcd_internal.h"
 #include <LittleFS.h>
 #include <math.h>
 

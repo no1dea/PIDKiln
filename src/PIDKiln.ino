@@ -11,6 +11,7 @@
 #include <FS.h>
 #include <LittleFS.h>
 #include "PIDKiln.h"
+#include "ui/PIDKiln_lcd_internal.h"
 #include <PIDKilnLogic.h>
 
 boolean delete_file(File &newFile) {

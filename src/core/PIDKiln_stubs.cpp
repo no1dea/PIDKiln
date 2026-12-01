@@ -2,6 +2,8 @@
 ** No-op implementations when optional features are compiled out (src_filter).
 */
 #include "PIDKiln.h"
+#include "ui/PIDKiln_lcd_internal.h"
+#include "net/PIDKiln_http_internal.h"
 
 #if !PK_FEATURE_LOCAL_UI
 void load_msg(char msg[MAX_CHARS_PL]) { (void)msg; }

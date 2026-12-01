@@ -40,60 +40,7 @@ extern PID KilnPID;
 extern uint16_t Energy_Wattage;
 extern double Energy_Usage;
 
-/*
-** LCD / local UI types (always declared; unused when LOCAL_UI=0)
-*/
-typedef enum {
-  SCR_MAIN_VIEW,
-  SCR_MENU,
-  SCR_PROGRAM_LIST,
-  SCR_PROGRAM_SHOW,
-  SCR_PROGRAM_DELETE,
-  SCR_PROGRAM_FULL,
-  SCR_QUICK_PROGRAM,
-  SCR_ABOUT,
-  SCR_PREFERENCES,
-  SCR_OTHER
-} LCD_State_enum;
-
-typedef enum {
-  MAIN_VIEW1,
-  MAIN_VIEW2,
-  MAIN_VIEW3,
-  MAIN_end
-} LCD_MAIN_View_enum;
-
-typedef enum {
-  M_SCR_MAIN_VIEW,
-  M_LIST_PROGRAMS,
-  M_QUICK_PROGRAM,
-  M_INFORMATIONS,
-  M_PREFERENCES,
-  M_CONNECT_WIFI,
-  M_ABOUT,
-  M_RESTART,
-  M_END
-} LCD_SCR_MENU_Item_enum;
-
-extern LCD_State_enum LCD_State;
-extern LCD_MAIN_View_enum LCD_Main;
-extern LCD_SCR_MENU_Item_enum LCD_Menu;
-extern const char *Menu_Names[];
-
-typedef enum {
-  P_EXIT,
-  P_SHOW,
-  P_LOAD,
-  P_DELETE,
-  P_end
-} LCD_PSCR_MENU_Item_enum;
-
-extern const char *Prog_Menu_Names[];
-extern const uint8_t Prog_Menu_Size;
-
-extern const uint8_t SCR_MENU_LINES;
-extern const uint8_t SCR_MENU_SPACE;
-extern const uint8_t SCR_MENU_MIDDLE;
+/* LCD screen types and drawing entry points: include/ui/PIDKiln_lcd_internal.h */
 
 /* Same layout as PIDKiln_ProgramStep — single source of truth in PIDKilnLogic. */
 typedef PIDKiln_ProgramStep PROGRAM;
@@ -305,29 +252,6 @@ extern WiFiUDP udpClient;
 extern Syslog syslog;
 #endif
 
-#define JS_UPLOT "https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/uPlot.iife.min.js"
-#define CSS_UPLOT "https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/uPlot.min.css"
-
-/* Local UI */
-void load_msg(char msg[MAX_CHARS_PL]);
-boolean return_LCD_string(char *msg, char *rest, int mod, uint16_t screen_w = SCREEN_W);
-void LCD_Display_program_summary(int dir = 0, byte load_prg = 0);
-void LCD_Display_quick_program(int dir = 0, byte pos = 0);
-void LCD_display_mainv1();
-void LCD_display_mainv2();
-void LCD_display_mainv3(int dir = 0, byte ctrl = 0);
-void LCD_display_main_view();
-void LCD_display_menu();
-void LCD_display_programs();
-void LCD_Display_program_delete(int dir = 0, boolean pressed = 0);
-void LCD_Display_program_full(int dir = 0);
-void LCD_Display_info();
-void LCD_Display_prefs(int dir = 0);
-void LCD_Display_about();
-void Setup_LCD(void);
-void Setup_Input(void);
-void LCD_Reconect_WiFi();
-
 /* Program */
 uint8_t Cleanup_program(uint8_t err = 0);
 uint8_t Load_program(char *file = 0);
@@ -398,11 +322,7 @@ void Return_Current_IP(IPAddress &lip);
 void Disable_WiFi();
 boolean Setup_WiFi();
 boolean Restart_WiFi();
-void SETUP_WebServer(void);
-void STOP_WebServer();
-void SETUP_Api(void);
-void WebHost_Begin();
-void WebHost_End();
+/* HTTP / API bring-up: include/net/PIDKiln_http_internal.h */
 void Generate_INDEX();
 void Generate_RUNS_INDEX();
 
@@ -459,3 +379,5 @@ void Kiln_ReadTelemetry(KilnTelemetry *out);
 #define LCD_REFRESH_MAIN_V2 2
 void Kiln_RequestLcdRefresh(uint8_t which);
 uint8_t Kiln_TakeLcdRefresh(void);
+/* chart_view false: main temperature view; true: chart view. No-op unless that screen is showing. */
+void Kiln_RequestLiveViewRefresh(bool chart_view);
