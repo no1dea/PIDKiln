@@ -418,6 +418,7 @@ static uint16_t cnt1=1;
     if(Program_run_state!=PR_THRESHOLD){
       DBG dbgLog(LOG_INFO,"[PRG] Temperature in TEMP_THRESHOLD. Kiln_temp:%.1f Set_temp:%.1f Window:%d\n",
                  kiln_temp,set_temp,(int)Prefs[PRF_PID_TEMP_THRESHOLD].value.int16);
+      Activity_Note("Threshold wait at %.1fC (set %.1fC)", kiln_temp, set_temp);
     }
     Program_run_state=PR_THRESHOLD;
   }else if(fsm.state==PIDKILN_FSM_RUNNING && Program_run_state!=PR_PAUSED){

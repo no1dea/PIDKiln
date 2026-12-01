@@ -86,6 +86,7 @@ File prf;
   }
   prf.flush();
   prf.close();
+  Activity_Note("Prefs saved");
   return true;
 }
 
@@ -145,6 +146,9 @@ void Prefs_updated_hook(){
   if(Program_run_state==PR_RUNNING || Program_run_state==PR_PAUSED || Program_run_state==PR_THRESHOLD){
     KilnPID.SetTunings(Prefs[PRF_PID_KP].value.vfloat,Prefs[PRF_PID_KI].value.vfloat,Prefs[PRF_PID_KD].value.vfloat,Prefs[PRF_PID_POE].value.uint8);
     KilnPID.SetOutputLimits(0, Prefs[PRF_PID_WINDOW].value.uint16/PID_WINDOW_DIVIDER);
+    Activity_Note("PID updated Kp %.2f Ki %.2f Kd %.2f",
+                  Prefs[PRF_PID_KP].value.vfloat, Prefs[PRF_PID_KI].value.vfloat,
+                  Prefs[PRF_PID_KD].value.vfloat);
   }
 }
 

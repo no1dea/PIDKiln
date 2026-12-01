@@ -1,4 +1,5 @@
 #include <WiFi.h>
+#include "esp_sntp.h"
 #include "PIDKiln.h"
 #include "net/PIDKiln_http_internal.h"
 /*
@@ -8,6 +9,18 @@
 
 #define DEFAULT_AP "PIDKiln_AP"
 #define DEFAULT_PASS "hotashell"
+
+static bool s_ntp_waiting = false;
+static bool s_ntp_logged = false;
+
+static void Activity_MaybeNoteNtpAcquired(void) {
+  if (s_ntp_logged || !s_ntp_waiting)
+    return;
+  if (sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED)
+    return;
+  s_ntp_logged = true;
+  Activity_Note("NTP time acquired");
+}
 
 // Other variables
 //
@@ -74,18 +87,36 @@ boolean Start_WiFi_AP(){
     pk_fault(PR_ERR_NONE, PK_LANE_OPS, PK_SEV_ERROR, "softAP failed");
     return 1;
   }
+  Activity_Note("WiFi AP %s", WiFi.softAPIP().toString().c_str());
   return 0;
 }
 
 void WiFi_Maintain(void) {
-  if (!Prefs[PRF_WIFI_RECONNECT].value.uint8)
-    return;
+  Activity_MaybeNoteNtpAcquired();
+
   uint8_t mode = Prefs[PRF_WIFI_MODE].value.uint8;
   if (mode != 1 && mode != 2)
     return;
   if (WiFi.getMode() != WIFI_STA)
     return;
-  if (WiFi.status() == WL_CONNECTED)
+
+  static bool seeded = false;
+  static bool saw_disconnect = false;
+  bool connected = (WiFi.status() == WL_CONNECTED);
+
+  if (!seeded) {
+    seeded = true;
+    saw_disconnect = !connected;
+  } else if (connected && saw_disconnect) {
+    Activity_Note("WiFi connected %s", WiFi.localIP().toString().c_str());
+    saw_disconnect = false;
+  } else if (!connected) {
+    saw_disconnect = true;
+  }
+
+  if (!Prefs[PRF_WIFI_RECONNECT].value.uint8)
+    return;
+  if (connected)
     return;
   static time_t last_try = 0;
   time_t now = time(NULL);
@@ -136,6 +167,12 @@ struct tm timeinfo;
       err=Start_WiFi_CLIENT();
       if(!err){
         configTime(Prefs[PRF_GMT_OFFSET].value.int16, Prefs[PRF_DAYLIGHT_OFFSET].value.int16, Prefs[PRF_NTPSERVER1].value.str, Prefs[PRF_NTPSERVER2].value.str, Prefs[PRF_NTPSERVER3].value.str); // configure RTC clock with NTP server - or at least try
+        s_ntp_waiting = true;
+        s_ntp_logged = false;
+        Activity_Note("NTP configured (%s)",
+                      Prefs[PRF_NTPSERVER1].value.str
+                          ? Prefs[PRF_NTPSERVER1].value.str
+                          : "");
 #if PK_FEATURE_HTTP
         SETUP_WebServer();
 #endif

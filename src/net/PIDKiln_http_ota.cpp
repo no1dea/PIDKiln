@@ -41,6 +41,7 @@ void handleDoUpdate(AsyncWebServerRequest *request, const String& filename, size
   (void)filename;
   if (!index){
     DBG dbgLog(LOG_INFO,"[HTTP] Beginning firmware update\n");
+    Activity_Note("OTA started");
     if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
       Update.printError(Serial);
       pk_fault(PR_ERR_NONE, PK_LANE_OPS, PK_SEV_ERROR, "OTA begin failed");
@@ -68,6 +69,7 @@ void handleDoUpdate(AsyncWebServerRequest *request, const String& filename, size
       return;
     }
     DBG dbgLog(LOG_INFO, "[HTTP] Update complete\n");
+    Activity_Note("OTA complete — rebooting");
     AsyncWebServerResponse *response =
         request->beginResponse(200, "text/plain", "Please wait while the device reboots...");
     response->addHeader("Refresh", "20; url=/about.html");
@@ -75,6 +77,6 @@ void handleDoUpdate(AsyncWebServerRequest *request, const String& filename, size
     request->send(response);
     delay(1000);
     DBG Serial.flush();
-    Restart_ESP();
+    Restart_ESP("OTA");
   }
 }

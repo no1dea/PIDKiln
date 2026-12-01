@@ -348,7 +348,7 @@ void Activity_Note(const char *fmt, ...);
 void Activity_PrintJson(Print &out, uint32_t since);
 void initSysLog();
 void initSerial();
-void Restart_ESP();
+void Restart_ESP(const char *reason = nullptr);
 #define PK_LOGE(...) DBG dbgLog(LOG_ERR, __VA_ARGS__)
 #define PK_LOGW(...) DBG dbgLog(LOG_WARNING, __VA_ARGS__)
 #define PK_LOGI(...) DBG dbgLog(LOG_INFO, __VA_ARGS__)

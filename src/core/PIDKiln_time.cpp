@@ -39,4 +39,5 @@ void Setup_start_date() {
   tv.tv_sec = t;
   tv.tv_usec = 0;
   settimeofday(&tv, NULL);
+  Activity_Note("Clock set from initial date");
 }

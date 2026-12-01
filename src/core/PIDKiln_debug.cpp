@@ -258,7 +258,14 @@ void initSerial() {
     Serial.begin(115200);
 }
 
-void Restart_ESP() { ESP.restart(); }
+void Restart_ESP(const char *reason) {
+  if (reason && reason[0])
+    Activity_Note("Restart: %s", reason);
+  else
+    Activity_Note("Restart");
+  delay(50);
+  ESP.restart();
+}
 
 #if PK_FEATURE_SYSLOG
 void initSysLog() {

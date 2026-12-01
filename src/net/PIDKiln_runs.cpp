@@ -284,6 +284,7 @@ void Init_run_files() {
       break;
     if (n > 99) {
       DBG dbgLog(LOG_ERR, "[RUN] Could not find free run stem\n");
+      Activity_Note("Run log failed");
       run_fs_unlock();
       return;
     }
@@ -293,11 +294,14 @@ void Init_run_files() {
 
   if ((CSVFile = LittleFS.open(path, "w"))) {
     DBG dbgLog(LOG_INFO, "[RUN] Created new run CSV %s\n", path);
+    Activity_Note("Run log: %s", stem);
 #if PK_FEATURE_ENERGY
     CSVFile.print("Date,Temperature,Housing,Energy");
 #else
     CSVFile.print("Date,Temperature,Housing");
 #endif
+  } else {
+    Activity_Note("Run log failed");
   }
 
   {

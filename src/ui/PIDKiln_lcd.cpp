@@ -572,7 +572,7 @@ static void LCD_Restart_ESP(){
   u8g2.drawFrame(0,0,SCREEN_W,SCREEN_H);
   u8g2.sendBuffer();
   delay(1000);
-  Restart_ESP();
+  Restart_ESP("user");
 }
 
 
