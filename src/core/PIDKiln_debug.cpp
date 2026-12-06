@@ -120,6 +120,7 @@ void Activity_Note(const char *fmt, ...) {
     s_act_count++;
   activity_append_file(line);
   activity_unlock();
+  RunLog_Note(line);
 }
 
 static void activity_json_escape(Print &out, const char *s) {

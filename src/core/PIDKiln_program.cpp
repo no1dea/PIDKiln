@@ -462,8 +462,6 @@ void START_Program(){
 
   DBG dbgLog(LOG_INFO,"[PRG] Starting new program!\n");
   Program_run_state=PR_RUNNING;
-  Activity_Note("Program started: %s at %.1fC",
-                Program_run_name ? Program_run_name : "", kiln_temp);
   Program_start_temp=kiln_temp;
   Energy_Usage=0;
   Program_error=PR_ERR_NONE;
@@ -482,6 +480,15 @@ void START_Program(){
 
   KilnPID.SetTunings(Prefs[PRF_PID_KP].value.vfloat,Prefs[PRF_PID_KI].value.vfloat,Prefs[PRF_PID_KD].value.vfloat,Prefs[PRF_PID_POE].value.uint8); // set actual PID parameters
   Program_run_start=time(NULL);
+
+  DBG dbgLog(LOG_INFO,"[PRG] Trying to start run archive - window size:%d\n",Prefs[PRF_RUN_WINDOW].value.uint16);
+  if(Prefs[PRF_RUN_WINDOW].value.uint16){
+    DBG dbgLog(LOG_INFO,"[PRG] Trying to create run files\n");
+    Init_run_files();
+  }
+
+  Activity_Note("Program started: %s at %.1fC",
+                Program_run_name ? Program_run_name : "", kiln_temp);
   Program_calculate_steps(true);
   windowStartTime=millis();
 
@@ -490,12 +497,8 @@ void START_Program(){
   KilnPID.SetSampleTime(1000); /* match 1 Hz TC update */
   KilnPID.SetMode(AUTOMATIC);
 
-  DBG dbgLog(LOG_INFO,"[PRG] Trying to start run archive - window size:%d\n",Prefs[PRF_RUN_WINDOW].value.uint16);
-  if(Prefs[PRF_RUN_WINDOW].value.uint16){
-    DBG dbgLog(LOG_INFO,"[PRG] Trying to create run files\n");
-    Init_run_files();
+  if(Prefs[PRF_RUN_WINDOW].value.uint16)
     Add_run_line();
-  }
 }
 
 

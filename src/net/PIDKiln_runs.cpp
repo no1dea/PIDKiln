@@ -1,6 +1,7 @@
 #include <LittleFS.h>
 #include <time.h>
 #include <ctype.h>
+#include <stdarg.h>
 #include "PIDKiln.h"
 /*
 ** Run archive (CSV + .log journal) + live chart ring (RAM).
@@ -112,6 +113,41 @@ static void run_fs_lock(void) {
 static void run_fs_unlock(void) {
   if (run_fs_mutex)
     xSemaphoreGive(run_fs_mutex);
+}
+
+static void run_journal_stamp(char *out, size_t out_len) {
+  struct tm timeinfo;
+  time_t now = time(nullptr);
+  if (now > (time_t)1600000000 && localtime_r(&now, &timeinfo))
+    strftime(out, out_len, "%F %T", &timeinfo);
+  else
+    snprintf(out, out_len, "+%lus", (unsigned long)(millis() / 1000UL));
+}
+
+/* Caller holds run_fs_lock. Same prefix as Activity_Note. */
+static void run_journal_line(const char *fmt, ...) {
+  char msg[160];
+  char ts[24];
+  va_list args;
+
+  if (!LOGFile)
+    return;
+  va_start(args, fmt);
+  vsnprintf(msg, sizeof(msg), fmt, args);
+  va_end(args);
+  run_journal_stamp(ts, sizeof(ts));
+  LOGFile.printf("%s  %s\n", ts, msg);
+}
+
+void RunLog_Note(const char *line) {
+  if (!line || !line[0])
+    return;
+  run_fs_lock();
+  if (LOGFile) {
+    LOGFile.println(line);
+    LOGFile.flush();
+  }
+  run_fs_unlock();
 }
 
 static void run_write_sample(const RunQueueItem &item) {
@@ -284,47 +320,47 @@ void Init_run_files() {
       break;
     if (n > 99) {
       DBG dbgLog(LOG_ERR, "[RUN] Could not find free run stem\n");
-      Activity_Note("Run log failed");
       run_fs_unlock();
+      Activity_Note("Run log failed");
       return;
     }
   }
 
   DBG dbgLog(LOG_INFO, "[RUN] Trying to create run CSV:%s\n", path);
 
+  bool csv_ok = false;
   if ((CSVFile = LittleFS.open(path, "w"))) {
+    csv_ok = true;
     DBG dbgLog(LOG_INFO, "[RUN] Created new run CSV %s\n", path);
-    Activity_Note("Run log: %s", stem);
 #if PK_FEATURE_ENERGY
     CSVFile.print("Date,Temperature,Housing,Energy");
 #else
     CSVFile.print("Date,Temperature,Housing");
 #endif
-  } else {
-    Activity_Note("Run log failed");
   }
 
   {
     char logpath[64];
     snprintf(logpath, sizeof(logpath), "%s/%s.log", RUN_Directory, stem);
     if ((LOGFile = LittleFS.open(logpath, "w"))) {
-      LOGFile.printf("Program name: %s\n", Program_run_name ? Program_run_name : "");
-      LOGFile.printf("Program desc: %s\n", Program_run_desc ? Program_run_desc : "");
+      run_journal_line("Program name: %s", Program_run_name ? Program_run_name : "");
+      run_journal_line("Program desc: %s", Program_run_desc ? Program_run_desc : "");
       if ((tmm = localtime(&Program_run_start))) {
         char tbuf[32];
         strftime(tbuf, sizeof(tbuf), "%F %T", tmm);
-        LOGFile.printf("Started at: %s\n", tbuf);
+        run_journal_line("Started at: %s", tbuf);
       }
-      if ((tmm = localtime(&Program_run_end))) {
+      if (Program_run_end > Program_run_start && (tmm = localtime(&Program_run_end))) {
         char tbuf[32];
         strftime(tbuf, sizeof(tbuf), "%F %T", tmm);
-        LOGFile.printf("Possible end at: %s\n", tbuf);
+        run_journal_line("Possible end at: %s", tbuf);
       }
-      LOGFile.printf("PID values. Kp:%.2f Ki:%.2f Kd:%.2f\n",
-                     Prefs[PRF_PID_KP].value.vfloat, Prefs[PRF_PID_KI].value.vfloat,
-                     Prefs[PRF_PID_KD].value.vfloat);
-      LOGFile.printf("Start temperature: %.1fC\n", kiln_temp);
-      LOGFile.printf("CSV filename: %s.csv\n-=-=-= Starting program =-=-=-=-\n", stem);
+      run_journal_line("PID values. Kp:%.2f Ki:%.2f Kd:%.2f",
+                       Prefs[PRF_PID_KP].value.vfloat, Prefs[PRF_PID_KI].value.vfloat,
+                       Prefs[PRF_PID_KD].value.vfloat);
+      run_journal_line("Start temperature: %.1fC", kiln_temp);
+      run_journal_line("CSV filename: %s.csv", stem);
+      run_journal_line("-=-=-= Starting program =-=-=-=");
       LOGFile.flush();
     } else {
       DBG dbgLog(LOG_ERR, "[RUN] Failed to create .log file: %s\n", logpath);
@@ -333,6 +369,11 @@ void Init_run_files() {
 
   EnW_last = 0;
   run_fs_unlock();
+
+  if (csv_ok)
+    Activity_Note("Run log: %s", stem);
+  else
+    Activity_Note("Run log failed");
 
   Generate_RUNS_INDEX();
 }
@@ -363,9 +404,6 @@ void Add_run_line() {
 }
 
 void Close_run_files() {
-  struct tm *tmm;
-  char str[33];
-
   run_queue_drain(2000);
   run_fs_lock();
 
@@ -376,16 +414,17 @@ void Close_run_files() {
   run_unflushed = 0;
 
   if (LOGFile) {
-    if ((tmm = localtime(&Program_run_end))) {
-      strftime(str, 29, "%F %T", tmm);
-      LOGFile.printf("Program ended at: %s\n", str);
+    if (Program_run_end > (time_t)1600000000) {
+      struct tm timeinfo;
+      char str[33];
+      if (localtime_r(&Program_run_end, &timeinfo)) {
+        strftime(str, sizeof(str), "%F %T", &timeinfo);
+        run_journal_line("Program ended at: %s", str);
+      }
     }
-    LOGFile.printf("End temperature: %.1fC\n", kiln_temp);
+    run_journal_line("End temperature: %.1fC", kiln_temp);
     if (Energy_Wattage)
-      LOGFile.printf("Used power: %.1f W/h\n", Energy_Wattage);
-    if (Program_error)
-      LOGFile.printf("Program aborted: %s (%u)\n", Program_error_name(Program_error),
-                     (unsigned)Program_error);
+      run_journal_line("Used power: %.1f W/h", Energy_Wattage);
     LOGFile.flush();
     LOGFile.close();
   }

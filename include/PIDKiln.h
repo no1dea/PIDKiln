@@ -331,6 +331,7 @@ void Setup_Runs();
 void Init_run_files();
 void Add_run_line();
 void Close_run_files();
+void RunLog_Note(const char *line);
 void Clean_RUNS();
 uint8_t Load_RUNS_Dir();
 void sanitize_run_program(const char *in, char *out, size_t outlen);
